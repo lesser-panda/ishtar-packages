@@ -49,10 +49,12 @@ expect_blocked() {   # expect_blocked <what> <dnf args...>
   grep -q "ishtar-upgrade-guard stopped" <<<"$out" || { echo "FAIL $what: failed, but not by the guard"; echo "$out" | tail -8; exit 1; }
   echo "ok   $what: $(grep -o 'ishtar-upgrade-guard stopped[^.]*' <<<"$out" | head -1)"
 }
-# our package obsoletes Fedora's, so dnf itself refuses the usual ways (install, swap resolve to ours); the guard is
-# for when that is bypassed: --allowerasing lets dnf remove ours to install Fedora's (even obsoletes=False does not)
-expect_blocked "Fedora's iio-sensor-proxy via --allowerasing" --repo=fedora --repo=updates install --allowerasing iio-sensor-proxy
 expect_blocked "removal of libssc (takes iio-sensor-proxy-ssc along)" remove libssc
+# dnf itself already keeps Fedora's build out (by name it resolves to ours, which provides and obsoletes it); the
+# guard covers the explicit bypass: Fedora's exact NEVRA with --allowerasing, which would remove ours
+F=$(dnf repoquery -q --repo=fedora --repo=updates --latest-limit=1 --qf '%{nevra}\n' iio-sensor-proxy | tail -1)
+[ -n "$F" ] || { echo "FAIL no Fedora iio-sensor-proxy found"; exit 1; }
+expect_blocked "Fedora's $F via --allowerasing" --repo=fedora --repo=updates install --allowerasing "$F"
 rpm -q iio-sensor-proxy-ssc libssc >/dev/null
 out=$(dnf -y install hexagonrpc 2>&1) || { echo "FAIL normal install blocked"; echo "$out" | tail -8; exit 1; }
 echo "ok   normal install (hexagonrpc) passes"
