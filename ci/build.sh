@@ -49,7 +49,15 @@ for PKG in "$@"; do
     [ "$PKG" = libssc ] && dnf -y -q install libssc-devel >/dev/null 2>&1 || true
     echo "::endgroup::"; continue
   fi
-  spectool -g -R "${DEF[@]}" "$SPEC"
+  # downloads from GitHub/kernel.org fail now and then (spectool may still exit 0): retry until every source is there
+  srcs=$(spectool -l "${DEF[@]}" "$SPEC" | sed -E 's/^[^:]+: *//; s/.*#\///; s#.*/##')
+  for try in 1 2 3 4; do
+    spectool -g -R "${DEF[@]}" "$SPEC" || true
+    miss=$(for f in $srcs; do [ -s "$B/SOURCES/$f" ] || echo "$f"; done)
+    [ -z "$miss" ] && break
+    echo "try $try: missing $miss"; rm -f $(for f in $miss; do echo "$B/SOURCES/$f"; done); sleep 30
+  done
+  [ -z "$miss" ] || { echo "sources still missing: $miss" >&2; exit 1; }
   dnf -y -q builddep "${DEF[@]}" "$SPEC"
   rpmbuild -ba "${DEF[@]}" "$SPEC"
   find "$B/RPMS" "$B/SRPMS" -name '*.rpm' -exec cp -n {} "$OUT/" \;

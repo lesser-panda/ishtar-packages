@@ -14,13 +14,18 @@ S=iio-sensor-proxy.spec
 need() { grep -q -E -- "$1" $S || { echo "Fedora spec changed: no match for '$1'" >&2; exit 1; }; }
 need '^Name:[[:space:]]+iio-sensor-proxy$'
 need '^Release:'
-need '-Dssc-support=disabled'
+need '^%meson '
 need '^%package docs$'
 need '^%(auto)?setup'
 sed -i 's/%{name}/iio-sensor-proxy/g' $S
 sed -i -E 's/^Name:([[:space:]]+)iio-sensor-proxy$/Name:\1iio-sensor-proxy-ssc/' $S
 sed -i -E "s/^(Release:.*)$/\1.ssc${SSC_REL}/" $S
-sed -i 's/-Dssc-support=disabled/-Dssc-support=enabled/' $S
+# Fedora names the option (disabled) in newer specs and not at all in older ones (Fedora 44)
+if grep -q -- '-Dssc-support=' $S; then
+  sed -i -E 's/-Dssc-support=[a-z]+/-Dssc-support=enabled/' $S
+else
+  sed -i -E '0,/^%meson /s/^%meson /%meson -Dssc-support=enabled /' $S
+fi
 # the sources unpack to iio-sensor-proxy-VERSION, not to the new package name
 sed -i -E '/^%(auto)?setup/{/ -n /!s/$/ -n iio-sensor-proxy-%{version}/}' $S
 # after the main package's Release line: provides/obsoletes + libssc
