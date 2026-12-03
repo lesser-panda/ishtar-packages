@@ -8,6 +8,7 @@ set -euo pipefail
 TOP=$(cd "$(dirname "$0")/.." && pwd)
 A=$(realpath "$1"); S=$(realpath -m "$2"); SR=$(realpath -m "$3"); KEEP=${KEEP:-3}
 mkdir -p "$S" "$SR"
+[ -n "${RPM_SIGNING_KEY:-}" ] || { echo "RPM_SIGNING_KEY secret is empty or not set: nothing published" >&2; exit 1; }
 export GNUPGHOME=$(mktemp -d)
 printf '%s\n' "$RPM_SIGNING_KEY" | gpg --batch --quiet --import
 KEYID=$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')
