@@ -1,0 +1,2 @@
+# ishtar-config: stop dnf transactions that would break the Xiaomi 13 Ultra (see /usr/libexec/ishtar/ishtar-upgrade-guard)
+goal_resolved:::mode=json raise_error=1:/usr/libexec/ishtar/ishtar-upgrade-guard

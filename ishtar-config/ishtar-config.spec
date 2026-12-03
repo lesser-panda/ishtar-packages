@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.1.0
+Version:        0.2.0
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -14,6 +14,8 @@ Requires:       util-linux-core
 Requires:       kmod
 Requires:       python3
 Requires:       systemd-udev
+# dnf guard (goal_resolved + JSON mode + raise_error)
+Requires:       libdnf5-plugin-actions
 BuildRequires:  systemd-rpm-macros
 
 %description
@@ -22,7 +24,10 @@ kernel: starts the ADSP with the firmware already on the phone (modem_a,
 mounted read-only, never copied), battery authentication for the charger
 firmware (lifts its 2 A cap), the battery charge limit for UPower/PowerDevil,
 SSC sensors through hexagonrpcd and iio-sensor-proxy, and the ALSA UCM
-configuration for speakers and microphones.
+configuration for speakers and microphones. A dnf guard stops transactions
+that would break the phone: Fedora's iio-sensor-proxy replacing the SSC build,
+removal of these packages, or a release upgrade before this repository serves
+the target release.
 
 Vendor sensor data (registry, ACDB, DSP libraries) is not included: it has to
 come from the phone itself into /var/lib/ishtar-sensors; the sensors stay off
@@ -44,6 +49,7 @@ install -Dm644 $S/preset/80-ishtar.preset %{buildroot}%{_presetdir}/80-ishtar.pr
 mkdir -p %{buildroot}%{_datadir}/alsa
 cp -r $S/ucm2 %{buildroot}%{_datadir}/alsa/
 mkdir -p %{buildroot}%{_sharedstatedir}/ishtar
+install -Dm644 $S/dnf/ishtar-upgrade-guard.actions %{buildroot}%{_sysconfdir}/dnf/libdnf5-plugins/actions.d/ishtar-upgrade-guard.actions
 
 %post
 systemd-sysusers %{_sysusersdir}/ishtar-fastrpc.conf >/dev/null 2>&1 || :
@@ -74,7 +80,12 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_datadir}/alsa/ucm2/conf.d/sm8550/Xiaomi-13-Ultra.conf
 %{_datadir}/alsa/ucm2/Xiaomi/
 %dir %{_sharedstatedir}/ishtar
+%config(noreplace) %{_sysconfdir}/dnf/libdnf5-plugins/actions.d/ishtar-upgrade-guard.actions
 
 %changelog
+* Thu Dec 03 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.2.0-1
+- dnf upgrade guard: no Fedora iio-sensor-proxy, no removal of our packages, no release upgrade before the repo
+  serves the target release
+
 * Thu Dec 03 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.1.0-1
 - Initial package: ADSP start, battery authentication, charge limit, SSC sensors, UCM

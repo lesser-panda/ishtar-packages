@@ -18,11 +18,23 @@ env:
   FORCE: ${{ inputs.force && '1' || '0' }}
 
 jobs:
+  # which Fedora releases to build for: every supported, branched and Rawhide release, from Bodhi (ci/releases.py)
+  releases:
+    runs-on: ubuntu-24.04
+    outputs:
+      list: ${{ steps.r.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: echo "list=$(python3 -I ci/releases.py)" >> "$GITHUB_OUTPUT"
+      - run: echo "building for ${{ steps.r.outputs.list }}"
+
   userspace:
+    needs: releases
     strategy:
       fail-fast: false
       matrix:
-        release: ["45", "rawhide"]
+        release: ${{ fromJSON(needs.releases.outputs.list) }}
     runs-on: ubuntu-24.04-arm
     container: registry.fedoraproject.org/fedora:${{ matrix.release }}
     steps:
@@ -36,10 +48,11 @@ jobs:
           path: out/
 
   kernel:
+    needs: releases
     strategy:
       fail-fast: false
       matrix:
-        release: ["45", "rawhide"]
+        release: ${{ fromJSON(needs.releases.outputs.list) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 240
     container: registry.fedoraproject.org/fedora:${{ matrix.release }}
@@ -54,8 +67,8 @@ jobs:
           path: out/
 
   publish:
-    needs: [userspace, kernel]
-    if: ${{ !cancelled() }}
+    needs: [releases, userspace, kernel]
+    if: ${{ !cancelled() && needs.releases.result == 'success' }}
     runs-on: ubuntu-24.04
     # one publisher at a time: each run rewrites gh-pages from the previous state
     concurrency:
@@ -100,3 +113,14 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -q -m "repo update ${GITHUB_SHA::7}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" gh-pages
+
+  # the dnf guard against the live repo: real dnf5 + actions plugin, guard code from this commit
+  guard-test:
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    runs-on: ubuntu-24.04-arm
+    container: registry.fedoraproject.org/fedora:latest
+    steps:
+      - run: dnf -y -q install git-core
+      - uses: actions/checkout@v4
+      - run: ci/test-guard.sh

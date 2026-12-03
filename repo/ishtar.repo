@@ -5,3 +5,5 @@ enabled=1
 gpgcheck=1
 gpgkey=https://lesser-panda.github.io/ishtar-packages/RPM-GPG-KEY-ishtar
 metadata_expire=6h
+# an upgrade to a release this repository does not serve yet must fail, not continue without our packages
+skip_if_unavailable=0

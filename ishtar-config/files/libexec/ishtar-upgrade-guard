@@ -1,0 +1,82 @@
+#!/usr/bin/python3 -I
+"""ishtar-upgrade-guard: dnf5 actions-plugin guard (JSON mode, goal_resolved), before anything is downloaded or changed.
+
+Stops a dnf transaction that would break the phone:
+  1. Fedora's iio-sensor-proxy (built without SSC: no auto-rotate, light or proximity) coming in;
+  2. one of our packages being erased (upgrades and the replacement of old kernels are fine; the last kernel-ishtar
+     going away is not);
+  3. a release upgrade (releasever differs from the installed release) while the ishtar repository has no build of
+     one of our installed packages for the target release: that release is not ready for this phone yet.
+Override for an intentional change: ISHTAR_GUARD=off dnf ...
+"""
+import json
+import os
+import subprocess
+import sys
+
+OURS = ("kernel-ishtar", "ishtar-config", "hexagonrpc", "libssc", "libssc-devel", "iio-sensor-proxy-ssc",
+        "iio-sensor-proxy-ssc-docs")
+INCOMING = set("IUDR")
+
+
+def request(domain, **args):
+    print(json.dumps({"op": "get", "domain": domain, "args": args}), flush=True)
+    reply = json.loads(sys.stdin.readline())
+    if reply.get("status") != "OK":
+        raise RuntimeError(f"cannot read the transaction from dnf: {reply.get('message', 'invalid reply')}")
+    return reply["return"]
+
+
+def installed_ours():
+    # one line per installed instance (several kernels); "package X is not installed" lines are skipped
+    out = subprocess.run(["rpm", "-q", "--qf", "%{NAME}\n", *OURS], capture_output=True, text=True).stdout
+    return [line for line in out.splitlines() if line in OURS]
+
+
+def current_release():
+    with open("/etc/os-release") as f:
+        for line in f:
+            if line.startswith("VERSION_ID="):
+                return line.split("=", 1)[1].strip().strip('"')
+    return ""
+
+
+def check(pkgs, releasever, current, installed):
+    problems = []
+    incoming = {p["name"] for p in pkgs if p["action"] in INCOMING}
+    erased = [p["name"] for p in pkgs if p["action"] == "E"]
+    if "iio-sensor-proxy" in incoming:
+        problems.append("Fedora's iio-sensor-proxy would replace iio-sensor-proxy-ssc (no SSC: the sensors stop)")
+    for name in sorted(set(erased) & set(OURS) - {"kernel-ishtar"}):
+        problems.append(f"{name} would be removed")
+    if "kernel-ishtar" in erased and "kernel-ishtar" not in incoming and \
+            erased.count("kernel-ishtar") >= installed.count("kernel-ishtar"):
+        problems.append("the last kernel-ishtar would be removed (the phone would not boot)")
+    if releasever and current and releasever != current:
+        missing = sorted({n for n in installed if n not in incoming} - {"libssc-devel", "iio-sensor-proxy-ssc-docs"})
+        if missing:
+            problems.append(f"Fedora {releasever}: the ishtar repository has no build of {', '.join(missing)} yet "
+                            "(https://lesser-panda.github.io/ishtar-packages/); wait for it before upgrading")
+    return problems
+
+
+def main():
+    if os.environ.get("ISHTAR_GUARD") == "off":
+        return 0
+    try:
+        pkgs = request("trans_packages", output=["name", "action"])["trans_packages"]
+        if not pkgs:
+            return 0
+        rv = request("vars", name="releasever")["vars"]
+        problems = check(pkgs, rv[0]["value"] if rv else "", current_release(), installed_ours())
+        if problems:
+            raise RuntimeError("ishtar-upgrade-guard stopped this transaction: " + "; ".join(problems)
+                               + ". (Intentional? Run with ISHTAR_GUARD=off.)")
+        return 0
+    except Exception as e:
+        print(json.dumps({"op": "error", "args": {"message": str(e)}}), flush=True)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
