@@ -18,7 +18,7 @@ BuildRequires:  pkgconfig(gio-unix-2.0)
 BuildRequires:  pkgconfig(qmi-glib)
 BuildRequires:  pkgconfig(libprotobuf-c)
 BuildRequires:  protobuf-compiler
-BuildRequires:  protobuf-c-compiler
+BuildRequires:  /usr/bin/protoc-gen-c
 
 %description
 libssc talks to the Qualcomm Snapdragon Sensor Core over QMI/QRTR and exposes
