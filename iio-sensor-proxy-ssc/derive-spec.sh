@@ -16,10 +16,13 @@ need '^Name:[[:space:]]+iio-sensor-proxy$'
 need '^Release:'
 need '-Dssc-support=disabled'
 need '^%package docs$'
+need '^%(auto)?setup'
 sed -i 's/%{name}/iio-sensor-proxy/g' $S
 sed -i -E 's/^Name:([[:space:]]+)iio-sensor-proxy$/Name:\1iio-sensor-proxy-ssc/' $S
 sed -i -E "s/^(Release:.*)$/\1.ssc${SSC_REL}/" $S
 sed -i 's/-Dssc-support=disabled/-Dssc-support=enabled/' $S
+# the sources unpack to iio-sensor-proxy-VERSION, not to the new package name
+sed -i -E '/^%(auto)?setup/{/ -n /!s/$/ -n iio-sensor-proxy-%{version}/}' $S
 # after the main package's Release line: provides/obsoletes + libssc
 sed -i -E '0,/^Release:/{/^Release:/a\
 Provides:       iio-sensor-proxy = %{version}-%{release}\
