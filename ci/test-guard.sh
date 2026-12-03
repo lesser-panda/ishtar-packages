@@ -49,7 +49,9 @@ expect_blocked() {   # expect_blocked <what> <dnf args...>
   grep -q "ishtar-upgrade-guard stopped" <<<"$out" || { echo "FAIL $what: failed, but not by the guard"; echo "$out" | tail -8; exit 1; }
   echo "ok   $what: $(grep -o 'ishtar-upgrade-guard stopped[^.]*' <<<"$out" | head -1)"
 }
-expect_blocked "swap to Fedora's iio-sensor-proxy" swap iio-sensor-proxy-ssc iio-sensor-proxy
+# our package obsoletes Fedora's, so dnf itself refuses the usual ways (install, swap resolve to ours); the guard is
+# for when that is bypassed: obsoletes off, Fedora's repositories only
+expect_blocked "Fedora's iio-sensor-proxy with obsoletes off" --setopt=obsoletes=False --repo=fedora --repo=updates install iio-sensor-proxy
 expect_blocked "removal of libssc (takes iio-sensor-proxy-ssc along)" remove libssc
 rpm -q iio-sensor-proxy-ssc libssc >/dev/null
 out=$(dnf -y install hexagonrpc 2>&1) || { echo "FAIL normal install blocked"; echo "$out" | tail -8; exit 1; }
