@@ -13,10 +13,6 @@ on:
   schedule:
     - cron: "17 3 * * *"
 
-concurrency:
-  group: publish
-  cancel-in-progress: false
-
 env:
   SITE: https://lesser-panda.github.io/ishtar-packages
   FORCE: ${{ inputs.force && '1' || '0' }}
@@ -61,6 +57,10 @@ jobs:
     needs: [userspace, kernel]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
+    # one publisher at a time: each run rewrites gh-pages from the previous state
+    concurrency:
+      group: publish
+      cancel-in-progress: false
     container: registry.fedoraproject.org/fedora:latest
     permissions:
       contents: write
