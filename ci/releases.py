@@ -12,6 +12,8 @@ import re
 import sys
 import urllib.request
 
+# Fedora 44 ships iio-sensor-proxy 3.8, which has no SSC support (added in 3.9): the phone needs 45 or newer
+MIN_RELEASE = 45
 URL = "https://bodhi.fedoraproject.org/releases/?exclude_archived=true&rows_per_page=100"
 
 
@@ -23,6 +25,8 @@ def main():
         if rel.get("id_prefix") != "FEDORA" or not re.fullmatch(r"F\d+", rel.get("name", "")):
             continue                       # ELN, EPEL, container/flatpak streams
         if rel.get("state") not in ("current", "frozen", "pending"):
+            continue
+        if int(rel["version"]) < MIN_RELEASE:
             continue
         tags.append("rawhide" if rel.get("branch") == "rawhide" else str(int(rel["version"])))
     if not tags:
