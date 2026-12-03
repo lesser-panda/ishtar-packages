@@ -40,7 +40,12 @@ EOF
 
 echo "== real dnf"
 curl -sf -o /etc/yum.repos.d/ishtar.repo https://lesser-panda.github.io/ishtar-packages/ishtar.repo
-dnf -y -q install libdnf5-plugin-actions iio-sensor-proxy-ssc >/dev/null
+# right after a publish, Pages may still be deploying: retry
+for try in 1 2 3 4 5 6; do
+  dnf -y -q install libdnf5-plugin-actions iio-sensor-proxy-ssc >/dev/null 2>&1 && break
+  [ $try = 6 ] && { echo "FAIL cannot install from the repo"; dnf -y install iio-sensor-proxy-ssc 2>&1 | tail -5; exit 1; }
+  dnf clean all >/dev/null; sleep 30
+done
 install -Dm755 "$G" /usr/libexec/ishtar/ishtar-upgrade-guard
 install -Dm644 "$TOP/ishtar-config/files/dnf/ishtar-upgrade-guard.actions" /etc/dnf/libdnf5-plugins/actions.d/ishtar-upgrade-guard.actions
 expect_blocked() {   # expect_blocked <what> <dnf args...>

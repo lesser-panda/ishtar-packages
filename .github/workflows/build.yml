@@ -107,6 +107,8 @@ jobs:
       - name: push Pages (single orphan commit, no history of binaries)
         run: |
           cd site
+          # unchanged site: no push, so Pages does not redeploy (a redeploy briefly serves an incomplete repo)
+          if [ -e .git ] && [ -z "$(git status --porcelain)" ]; then echo "site unchanged, not pushing"; exit 0; fi
           rm -rf .git
           git init -q -b gh-pages
           git add -A
