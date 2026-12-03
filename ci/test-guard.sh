@@ -57,7 +57,7 @@ expect_blocked() {   # expect_blocked <what> <dnf args...>
 expect_blocked "removal of libssc (takes iio-sensor-proxy-ssc along)" remove libssc
 # dnf itself already keeps Fedora's build out (by name it resolves to ours, which provides and obsoletes it); the
 # guard covers the explicit bypass: Fedora's exact NEVRA with --allowerasing, which would remove ours
-F=$(dnf repoquery -q --repo=fedora --repo=updates --latest-limit=1 --qf '%{nevra}\n' iio-sensor-proxy | tail -1)
+F=$(dnf repoquery -q --repo=fedora --repo=updates --latest-limit=1 --qf '%{name}-%{version}-%{release}.%{arch}\n' iio-sensor-proxy | tail -1)
 [ -n "$F" ] || { echo "FAIL no Fedora iio-sensor-proxy found"; exit 1; }
 expect_blocked "Fedora's $F via --allowerasing" --repo=fedora --repo=updates install --allowerasing "$F"
 rpm -q iio-sensor-proxy-ssc libssc >/dev/null
