@@ -1,0 +1,11 @@
+[Unit]
+Description=Verify the battery fuel gauge for the charger firmware (lifts the 2 A cap)
+After=ishtar-adsp.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/ishtar/ishtar-battery-auth
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

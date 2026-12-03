@@ -1,0 +1,8 @@
+#!/bin/bash
+# wait (max $1 tries, ~1 s each) until the ADSP publishes the SSC QRTR service 400. Counts iterations: bash SECONDS
+# follows the wall clock, which can be stepped forward by weeks at boot.
+for ((i = 0; i < ${1:-40}; i++)); do
+  timeout 2 qrtr-lookup 400 2>/dev/null | awk '$1 == 400 {f=1} END {exit !f}' && { echo "SSC service 400 up after ${i} tries"; exit 0; }
+  sleep 1
+done
+echo "SSC service 400 not published after ${1:-40} tries" >&2; exit 1

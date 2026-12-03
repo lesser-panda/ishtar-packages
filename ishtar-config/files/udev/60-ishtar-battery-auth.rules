@@ -1,0 +1,2 @@
+# Battery authentication (E052) on every charger attach; exits at once when already authenticated.
+ACTION=="add", SUBSYSTEM=="typec", KERNEL=="port*-partner", TAG+="systemd", ENV{SYSTEMD_WANTS}+="ishtar-battery-auth.service"

@@ -1,0 +1,14 @@
+#!/bin/bash
+# Start the ADSP (battery/charger, USB-C, sensors, audio) with the signed firmware already on this phone: the modem_a
+# partition is set read-only and mounted read-only; nothing is copied. No-op when the ADSP is already running.
+st=/sys/class/remoteproc/remoteproc0/state
+[ "$(cat $st 2>/dev/null)" = running ] && { echo "adsp already running"; exit 0; }
+d=$(grep -l "PARTNAME=modem_a$" /sys/class/block/sd*/uevent 2>/dev/null | cut -d/ -f5); [ -n "$d" ] || { echo "no modem_a" >&2; exit 1; }
+blockdev --setro /dev/$d
+F=/usr/lib/firmware/qcom/sm8550/ishtar; M=/run/ishtar/modem; mkdir -p $M $F
+mountpoint -q $M || mount -t vfat -o ro,shortname=lower /dev/$d $M
+mountpoint -q $F || mount --bind $M/image $F
+modprobe qcom_q6v5_pas
+for i in $(seq 20); do [ -e $st ] && break; sleep 0.5; done
+[ "$(cat $st)" = offline ] && echo start > $st
+echo "ishtar-adsp: remoteproc0 $(cat $st)" > /dev/kmsg

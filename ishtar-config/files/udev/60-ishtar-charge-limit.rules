@@ -1,0 +1,3 @@
+# Battery charge limit (E051): UPower offers a threshold only when the battery carries CHARGE_LIMIT ("_,80":
+# no start threshold, end 80). The firmware forgets the limit at boot: ishtar-charge-limit restores/saves it.
+SUBSYSTEM=="power_supply", KERNEL=="qcom-battmgr-bat", ENV{CHARGE_LIMIT}="_,80", TAG+="systemd", ENV{SYSTEMD_WANTS}+="ishtar-charge-limit.service"

@@ -1,0 +1,60 @@
+#!/bin/bash
+# ci/build.sh OUTDIR PKG... : build packages in order inside a clean Fedora container (aarch64), one after the other;
+# each built package is installed locally so the next can build against it (libssc -> iio-sensor-proxy-ssc).
+# Skips a package whose exact NEVRA is already published at $SITE (set by CI), unless FORCE=1.
+set -euo pipefail
+TOP=$(cd "$(dirname "$0")/.." && pwd)
+OUT=$(realpath -m "$1"); shift; mkdir -p "$OUT"
+SITE=${SITE:-}
+REL=$(rpm -E %fedora)
+dnf -y -q install rpm-build rpmdevtools 'dnf-command(builddep)' 'dnf-command(download)' git-core curl cpio >/dev/null
+rpmdev-setuptree
+B=$HOME/rpmbuild
+# our published repo, for packages that build against an earlier build of ours (signed with the key in repo/)
+if [ -n "$SITE" ] && curl -sfI "$SITE/fedora/$REL/aarch64/repodata/repomd.xml" >/dev/null; then
+  printf '[ishtar]\nname=ishtar\nbaseurl=%s/fedora/%s/aarch64/\ngpgcheck=1\ngpgkey=file://%s/repo/RPM-GPG-KEY-ishtar\n' \
+    "$SITE" "$REL" "$TOP" > /etc/yum.repos.d/ishtar.repo
+fi
+
+published() {   # published <nevra.arch> : true if already in the repo for this release
+  [ -n "$SITE" ] && [ "${FORCE:-0}" != 1 ] && curl -sfI "$SITE/fedora/$REL/aarch64/$1.rpm" >/dev/null
+}
+
+for PKG in "$@"; do
+  echo "::group::$PKG (Fedora $REL)"
+  DEF=()
+  case $PKG in
+    iio-sensor-proxy-ssc)
+      d=$(mktemp -d)
+      dnf -y -q --enablerepo='*-source' download --srpm --destdir "$d" iio-sensor-proxy
+      "$TOP/iio-sensor-proxy-ssc/derive-spec.sh" "$d"/iio-sensor-proxy-*.src.rpm "$B/SOURCES"
+      SPEC=$B/SOURCES/iio-sensor-proxy-ssc.spec ;;
+    ishtar-config)
+      cp -r "$TOP/ishtar-config/files" "$B/SOURCES/"
+      SPEC=$TOP/ishtar-config/ishtar-config.spec ;;
+    kernel-ishtar)
+      IK=$(git ls-remote https://github.com/lesser-panda/ishtar-kernel refs/heads/main | cut -f1)
+      IKD=$(curl -sf "https://api.github.com/repos/lesser-panda/ishtar-kernel/commits/$IK" | python3 -c 'import json,sys; print(json.load(sys.stdin)["commit"]["committer"]["date"][:10].replace("-",""))')
+      DEF=(--define "ik_commit $IK" --define "ik_date $IKD")
+      SPEC=$TOP/kernel-ishtar/kernel-ishtar.spec ;;
+    *)
+      cp "$TOP/$PKG"/*.patch "$B/SOURCES/" 2>/dev/null || true
+      SPEC=$TOP/$PKG/$PKG.spec ;;
+  esac
+  first=$(rpmspec -q "${DEF[@]}" --qf '%{name}-%{version}-%{release}.%{arch}\n' "$SPEC" 2>/dev/null | head -1)
+  first=${first%.noarch}; arch=$(rpmspec -q "${DEF[@]}" --qf '%{arch}\n' "$SPEC" 2>/dev/null | head -1)
+  if published "$first.$arch"; then
+    echo "$first.$arch already published, skipping build"
+    # later packages may build against it: install the published one
+    [ "$PKG" = libssc ] && dnf -y -q install libssc-devel >/dev/null 2>&1 || true
+    echo "::endgroup::"; continue
+  fi
+  spectool -g -R "${DEF[@]}" "$SPEC"
+  dnf -y -q builddep "${DEF[@]}" "$SPEC"
+  rpmbuild -ba "${DEF[@]}" "$SPEC"
+  find "$B/RPMS" "$B/SRPMS" -name '*.rpm' -exec cp -n {} "$OUT/" \;
+  # make this build available to the next package
+  ls "$B"/RPMS/*/*.rpm >/dev/null 2>&1 && dnf -y -q install $(ls "$B"/RPMS/*/*.rpm | grep -v -E 'kernel-ishtar|ishtar-config') >/dev/null 2>&1 || true
+  echo "::endgroup::"
+done
+ls -la "$OUT"

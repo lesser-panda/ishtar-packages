@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""charger-log.py [--init] [--verbose SECONDS] [--chunks N] : read the ADSP charger firmware log (E052).
+
+Channel: RPMSG "PMIC_LOGS_ADSP_APPS" (separate from the battmgr channel), bound to rpmsg_chrdev.
+Protocol (mainline drivers/soc/qcom/pmic_pdcharger_ulog.c, Xiaomi charger-ulog-glink.c): header {owner 32778, type 1,
+opcode}; GET 0x18 (runtime log) / 0x23 (init log) with u32 log_size 8192 -> header + 8192 bytes text;
+SET 0x19 {header, pad, u64 category, u32 level} selects what the firmware logs.
+--verbose S: category all / level 3 for S seconds while reading, then back to 0/0 (firmware default seen on fuxi).
+The channel stays bound to rpmsg_chrdev afterwards: unbinding closes it on the GLINK side and it does not come back
+until the ADSP restarts [ref fuxi]. Read-only towards charging: no power property is touched.
+"""
+import argparse, os, select, struct, sys, time
+from pathlib import Path
+
+NAME, OWNER, SIZE = "PMIC_LOGS_ADSP_APPS", 32778, 8192
+HDR = struct.Struct("<III")
+
+
+def find_channel():
+    for p in Path("/sys/bus/rpmsg/devices").iterdir():
+        if (p / "name").exists() and (p / "name").read_text().strip() == NAME:
+            return p
+    sys.exit(f"no {NAME} rpmsg channel")
+
+
+def bind(ch):
+    drv = Path("/sys/bus/rpmsg/drivers/rpmsg_chrdev")
+    if (ch / "driver").exists():
+        if (ch / "driver").resolve() != drv.resolve():
+            sys.exit(f"{ch.name} is bound to another driver")
+        return
+    try:
+        (ch / "driver_override").write_text("rpmsg_chrdev\n")
+        (drv / "bind").write_text(ch.name + "\n")
+    finally:
+        (ch / "driver_override").write_text("\n")
+
+
+def endpoint(ch):
+    for i in range(20):
+        eps = [p for p in Path("/sys/class/rpmsg").glob("rpmsg[0-9]*") if p.resolve().is_relative_to(ch.resolve())]
+        if eps:
+            return "/dev/" + eps[0].name
+        time.sleep(0.1)
+    sys.exit("rpmsg_chrdev made no endpoint")
+
+
+def xfer(fd, msg, opcode, timeout=3.0):
+    os.write(fd, msg)
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        r, _, _ = select.select([fd], [], [], end - time.monotonic())
+        if not r:
+            break
+        data = os.read(fd, HDR.size + SIZE + 64)
+        if len(data) >= HDR.size and HDR.unpack_from(data) == (OWNER, 1, opcode):
+            return data[HDR.size:]
+    raise TimeoutError(f"no reply to opcode {opcode:#x}")
+
+
+def set_prop(fd, category, level):
+    msg = HDR.pack(OWNER, 1, 0x19) + b"\0" * 4 + struct.pack("<QI", category, level) + b"\0" * 4
+    xfer(fd, msg, 0x19)
+
+
+def get_log(fd, init):
+    op = 0x23 if init else 0x18
+    body = xfer(fd, HDR.pack(OWNER, 1, op) + struct.pack("<I", SIZE), op)
+    return body.split(b"\0", 1)[0].decode(errors="replace")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--init", action="store_true")
+    ap.add_argument("--verbose", type=float, default=0)
+    ap.add_argument("--chunks", type=int, default=8)
+    a = ap.parse_args()
+    ch = find_channel()
+    bind(ch)
+    fd = os.open(endpoint(ch), os.O_RDWR | os.O_NONBLOCK)
+    try:
+        if a.verbose:
+            set_prop(fd, 0xFFFFFFFFFFFFFFFF, 3)
+            end = time.monotonic() + a.verbose
+            while time.monotonic() < end:
+                t = get_log(fd, False)
+                if t:
+                    print(t, end="", flush=True)
+                time.sleep(0.5)
+        for _ in range(a.chunks):
+            t = get_log(fd, a.init)
+            if not t:
+                break
+            print(t, end="", flush=True)
+    finally:
+        if a.verbose:
+            try:
+                set_prop(fd, 0, 0)
+            except TimeoutError as e:
+                print(f"WARNING: log level not restored: {e}", file=sys.stderr)
+        os.close(fd)
+
+
+if __name__ == "__main__":
+    main()

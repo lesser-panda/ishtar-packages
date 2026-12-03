@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Fuel-gauge key candidates and the challenge/response scheme come from Armbian's xiaomi-mipps-auth
+# (https://github.com/armbian/build/blob/c95374efd50807424c906e885d3b2c0452c27ba4/packages/bsp/xiaomi-sheng/xiaomi-mipps-auth,
+# GPL-2.0), as also used by the fuxi port. Battery part only; no charger (MiPPS/UVDM) authentication.
+"""ishtar-battery-auth: verify the battery's fuel gauge through the ADSP and report it to the firmware (E052).
+
+Xiaomi's Android driver does the same: send a random 32-byte challenge to the gauge (XM property 1, 52-byte request),
+read back its HMAC-SHA256 and, only if it matches a known key, set XM property 3 (authentic) = 1. The firmware uses
+`authentic` in its charging policy. Nothing is written when the digest does not match.
+
+usage: ishtar-battery-auth [--check]   (--check: verify and print, never write authentic)
+Waits up to 120 s for the battmgr service (the ADSP may start late); does nothing when authentic is already 1
+(the firmware keeps it until the ADSP restarts). E052: authentic=1 lifts the firmware's 2000 mA battery current cap.
+"""
+import glob, hashlib, hmac, secrets, sys, time
+from pathlib import Path
+
+FG_KEYS = (
+    "45f0f5a023b09a7437d9b85a6ea2033539321d5437b9543f3f2292e0c966d675",
+    "02b3a85ea4c1a6db6fbd1fd5767c1a42314f37ba7c9460c9ed79a12bb2b5d99c",
+)
+
+
+def matching_key(challenge: bytes, reply_hex: str):
+    try:
+        reply = bytes.fromhex(reply_hex)
+    except ValueError:
+        return None
+    if len(reply) != 32:
+        return None
+    for i, key in enumerate(FG_KEYS):
+        if hmac.compare_digest(reply, hmac.new(bytes.fromhex(key), challenge, hashlib.sha256).digest()):
+            return i
+    return None
+
+
+def main():
+    check_only = "--check" in sys.argv[1:]
+    roots = sorted(glob.glob("/sys/devices/platform/pmic-glink/*/xiaomi"))
+    if not roots:
+        sys.exit("ishtar-battery-auth: kernel has no Xiaomi battmgr interface")
+    x = Path(roots[0])
+    rd = lambda n: (x / n).read_text().strip()
+    wr = lambda n, v: (x / n).write_text(f"{v}\n")
+    for i in range(120):                 # -EAGAIN until the ADSP battmgr service is up
+        try:
+            before = rd("authentic")
+            break
+        except OSError:
+            time.sleep(1)
+    else:
+        sys.exit("ishtar-battery-auth: battmgr service not up after 120 s")
+    print(f"authentic before: {before}", flush=True)
+    if before == "1" and not check_only:
+        return
+    wr("verify_slave_flag", 0)          # ishtar has one fuel gauge
+    for attempt in range(3):
+        challenge = secrets.token_bytes(32)
+        wr("verify_digest", challenge.hex())
+        for poll in range(8):
+            time.sleep(0.4 if poll else 1.4)
+            k = matching_key(challenge, rd("verify_digest"))
+            if k is not None:
+                print(f"battery digest matches key candidate {k} (attempt {attempt + 1})", flush=True)
+                if not check_only:
+                    wr("authentic", 1)
+                print(f"authentic now: {rd('authentic')}", flush=True)
+                return
+    sys.exit("ishtar-battery-auth: no digest matched the known keys; authentic left unchanged")
+
+
+if __name__ == "__main__":
+    main()

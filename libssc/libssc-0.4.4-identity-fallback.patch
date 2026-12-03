@@ -1,0 +1,21 @@
+libssc 0.4.4: the "all 0" mount-matrix fallback set only the diagonal to 1 and kept the off-diagonal values
+read from the firmware. Xiaomi SM8550 placement attributes start with 0.1, 0.1, 0.1 (integer sum 0), so X came out as
+X + 0.1*Y + 0.1*Z (+1 m/s^2 lying flat; ishtar E049, also seen on fuxi). Reset the whole matrix to identity.
+
+--- a/src/libssc-sensor.c	2026-12-02 08:45:29.182575783 +0100
++++ b/src/libssc-sensor.c	2026-12-02 08:45:29.198705301 +0100
+@@ -412,9 +412,11 @@
+ 						sum += priv->mount_matrix[k/3][k%3];
+ 
+ 					if (sum == 0) {
+-						priv->mount_matrix[0][0] = 1.0;
+-						priv->mount_matrix[1][1] = 1.0;
+-						priv->mount_matrix[2][2] = 1.0;
++						/* Reset all 9 entries: the off-diagonal values read above
++						 * (e.g. 0.1, 0.1, 0.1 on Xiaomi SM8550 phones, summed as 0 by the
++						 * integer sum) would otherwise stay in the matrix. */
++						for (gsize k = 0; k < 9; k++)
++							priv->mount_matrix[k/3][k%3] = (k/3 == k%3) ? 1.0 : 0.0;
+ 						g_warning ("Mount matrix provided by firmware is all 0, falling back to identity matrix!");
+ 					}
+ 					break;

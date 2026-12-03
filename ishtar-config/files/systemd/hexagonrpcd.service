@@ -1,0 +1,23 @@
+[Unit]
+Description=Hexagon FastRPC file server for the ADSP sensors PD
+BindsTo=dev-fastrpc\x2dadsp.device
+After=dev-fastrpc\x2dadsp.device
+# vendor sensor data from this phone (not shipped: see ishtar-config README)
+ConditionPathExists=/var/lib/ishtar-sensors/sensors/sns_reg.conf
+
+[Service]
+ExecStart=/usr/bin/hexagonrpcd -f /dev/fastrpc-adsp -d adsp -s -R /var/lib/ishtar-sensors
+User=fastrpc
+Group=fastrpc
+NoNewPrivileges=yes
+PrivateTmp=yes
+DevicePolicy=closed
+DeviceAllow=/dev/fastrpc-adsp
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=none
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

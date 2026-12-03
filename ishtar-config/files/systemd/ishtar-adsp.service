@@ -1,0 +1,12 @@
+[Unit]
+Description=Start the ADSP with the firmware on this phone's modem_a partition (read-only)
+DefaultDependencies=no
+Before=systemd-udev-trigger.service sysinit.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/ishtar/ishtar-adsp
+
+[Install]
+WantedBy=sysinit.target

@@ -1,0 +1,102 @@
+# Linux for the Xiaomi 13 Ultra (ishtar): upstream release candidate + the ishtar-kernel patch series and config.
+# CI passes the ishtar-kernel commit: --define "ik_commit <sha>" --define "ik_date YYYYMMDD"
+%{!?ik_commit:%global ik_commit 0000000000000000000000000000000000000000}
+%{!?ik_date:%global ik_date 19700101}
+%global ik_short %(c=%{ik_commit}; echo ${c:0:7})
+%global upstream_tag v7.4-rc5
+%global upstream_dir linux-7.4-rc5
+%global krel %{version}-%{release}.%{_target_cpu}
+%global debug_package %{nil}
+
+Name:           kernel-ishtar
+Version:        7.4.0
+Release:        0.rc5.%{ik_date}git%{ik_short}%{?dist}
+Summary:        Linux kernel for the Xiaomi 13 Ultra (ishtar)
+License:        GPL-2.0-only
+URL:            https://github.com/lesser-panda/ishtar-kernel
+Source0:        https://github.com/torvalds/linux/archive/refs/tags/%{upstream_tag}.tar.gz#/%{upstream_dir}.tar.gz
+Source1:        %{url}/archive/%{ik_commit}/ishtar-kernel-%{ik_commit}.tar.gz
+
+ExclusiveArch:  aarch64
+BuildRequires:  gcc
+BuildRequires:  make
+BuildRequires:  bc
+BuildRequires:  bison
+BuildRequires:  flex
+BuildRequires:  perl-interpreter
+BuildRequires:  python3
+BuildRequires:  openssl-devel
+BuildRequires:  elfutils-libelf-devel
+BuildRequires:  kmod
+BuildRequires:  hostname
+BuildRequires:  findutils
+BuildRequires:  diffutils
+BuildRequires:  patch
+BuildRequires:  rsync
+BuildRequires:  tar
+BuildRequires:  xz
+
+Provides:       installonlypkg(kernel)
+Provides:       kernel-uname-r = %{krel}
+Requires(posttrans): systemd-udev
+Requires(posttrans): dracut
+Requires(preun): systemd-udev
+
+%description
+Mainline Linux %{upstream_tag} with the patches that run the Xiaomi 13 Ultra
+(ishtar, Snapdragon 8 Gen 2 / SM8550): display panel, touchscreen, Wi-Fi,
+Bluetooth, audio, battery and charger firmware interface, sensors via the ADSP.
+Patch series and config: %{url} (commit %{ik_short}).
+
+The kernel, its modules and the device tree are installed under
+/usr/lib/modules/%{krel}; kernel-install then builds the initramfs and hands
+the kernel to the installed boot loader integration.
+
+%prep
+%setup -q -n %{upstream_dir} -a 1
+IK=ishtar-kernel-%{ik_commit}
+while read -r p; do
+  [ -n "$p" ] || continue
+  patch -p1 -s --no-backup-if-mismatch < $IK/patches/$p
+done < $IK/patches/series
+cp $IK/config/ishtar.config .config
+# the kernel release is the package release, so every build installs side by side
+sed -i "s/^EXTRAVERSION.*/EXTRAVERSION = -%{release}.%{_target_cpu}/" Makefile
+scripts/config --set-str LOCALVERSION "" --disable LOCALVERSION_AUTO --disable WERROR \
+               --set-str INITRAMFS_SOURCE ""
+make ARCH=arm64 olddefconfig
+[ "$(make -s ARCH=arm64 kernelrelease)" = "%{krel}" ]
+
+%build
+make ARCH=arm64 %{?_smp_mflags} Image modules dtbs
+
+%install
+M=%{buildroot}/usr/lib/modules/%{krel}
+make ARCH=arm64 INSTALL_MOD_PATH=%{buildroot}/usr INSTALL_MOD_STRIP=1 DEPMOD=/bin/true modules_install
+rm -f $M/build $M/source
+install -Dm644 arch/arm64/boot/Image $M/vmlinuz
+install -Dm644 arch/arm64/boot/dts/qcom/sm8550-xiaomi-ishtar.dtb $M/dtb/qcom/sm8550-xiaomi-ishtar.dtb
+install -Dm644 System.map $M/System.map
+install -Dm644 .config $M/config
+install -Dm644 Module.symvers $M/symvers
+/sbin/depmod -b %{buildroot}/usr -a %{krel}
+
+%posttrans
+/usr/bin/kernel-install add %{krel} /usr/lib/modules/%{krel}/vmlinuz || exit $?
+
+%preun
+/usr/bin/kernel-install remove %{krel} || :
+
+%files
+%dir /usr/lib/modules/%{krel}
+/usr/lib/modules/%{krel}/vmlinuz
+/usr/lib/modules/%{krel}/dtb/
+/usr/lib/modules/%{krel}/System.map
+/usr/lib/modules/%{krel}/config
+/usr/lib/modules/%{krel}/symvers
+/usr/lib/modules/%{krel}/kernel/
+/usr/lib/modules/%{krel}/modules.*
+
+%changelog
+* Thu Dec 03 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 7.4.0-0.rc5
+- Initial package: v7.4-rc5 + ishtar-kernel patches (display, touch, Wi-Fi, BT, audio, charging, sensors)

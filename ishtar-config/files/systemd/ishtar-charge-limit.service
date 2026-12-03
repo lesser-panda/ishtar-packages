@@ -1,0 +1,12 @@
+[Unit]
+Description=Restore/save the battery charge limit (the ishtar firmware forgets it at boot)
+DefaultDependencies=no
+RequiresMountsFor=/var/lib/ishtar
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'f=/var/lib/ishtar/charge-limit; if [ -s $f ]; then cat $f > /sys/class/power_supply/qcom-battmgr-bat/charge_control_end_threshold; fi'
+ExecStop=/bin/sh -c 'cat /sys/class/power_supply/qcom-battmgr-bat/charge_control_end_threshold > /var/lib/ishtar/charge-limit'

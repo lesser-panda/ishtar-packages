@@ -1,0 +1,102 @@
+name: build and publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild even if the version is already published"
+        type: boolean
+        default: false
+  # Fedora updates to iio-sensor-proxy and new ishtar-kernel commits are picked up daily; unchanged versions are skipped
+  schedule:
+    - cron: "17 3 * * *"
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  SITE: https://lesser-panda.github.io/ishtar-packages
+  FORCE: ${{ inputs.force && '1' || '0' }}
+
+jobs:
+  userspace:
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ["45", "rawhide"]
+    runs-on: ubuntu-24.04-arm
+    container: registry.fedoraproject.org/fedora:${{ matrix.release }}
+    steps:
+      - run: dnf -y -q install git-core
+      - uses: actions/checkout@v4
+      - run: ci/build.sh out libssc iio-sensor-proxy-ssc hexagonrpc ishtar-config
+      - run: rpm -E %fedora > out/RELEASE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: userspace-${{ matrix.release }}
+          path: out/
+
+  kernel:
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ["45", "rawhide"]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 240
+    container: registry.fedoraproject.org/fedora:${{ matrix.release }}
+    steps:
+      - run: dnf -y -q install git-core
+      - uses: actions/checkout@v4
+      - run: ci/build.sh out kernel-ishtar
+      - run: rpm -E %fedora > out/RELEASE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel-${{ matrix.release }}
+          path: out/
+
+  publish:
+    needs: [userspace, kernel]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    container: registry.fedoraproject.org/fedora:latest
+    permissions:
+      contents: write
+    steps:
+      - run: dnf -y -q install git-core rpm-sign createrepo_c gnupg2 gh
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: current Pages tree
+        run: |
+          git config --global --add safe.directory "$PWD"
+          rc=0; git ls-remote --exit-code origin gh-pages >/dev/null || rc=$?
+          case $rc in
+            0) git fetch -q --depth 1 origin gh-pages && git worktree add -q site FETCH_HEAD ;;
+            2) mkdir site ;;                      # first publish: no gh-pages branch yet
+            *) echo "cannot read gh-pages (rc $rc): not publishing over it" >&2; exit 1 ;;
+          esac
+      - name: sign, prune, index
+        env:
+          RPM_SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}
+        run: ci/publish.sh artifacts site srpms
+      - name: source RPMs to the "sources" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls srpms/*.src.rpm >/dev/null 2>&1 || exit 0
+          gh release view sources >/dev/null 2>&1 || \
+            gh release create sources --title "Source RPMs" --notes "Source RPMs for every published package (GPL corresponding source)."
+          gh release upload sources srpms/*.src.rpm --clobber
+      - name: push Pages (single orphan commit, no history of binaries)
+        run: |
+          cd site
+          rm -rf .git
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "repo update ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" gh-pages
