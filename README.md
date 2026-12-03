@@ -3,7 +3,7 @@
 Fedora RPMs for the **Xiaomi 13 Ultra** (codename *ishtar*, SM8550), built by GitHub Actions and published as a
 dnf repository on GitHub Pages: <https://lesser-panda.github.io/ishtar-packages/>.
 
-> **Status: early.** The packages are built for Fedora 45 and Rawhide (aarch64), but the install path to the phone's
+> **Status: early.** The packages are built for every supported Fedora release from 45 on, plus Rawhide (aarch64), but the install path to the phone's
 > storage (boot loader integration, partitioning) is not finished. Don't install these on a phone yet.
 
 ## Packages
@@ -30,12 +30,30 @@ Packages are signed with the key in `repo/RPM-GPG-KEY-ishtar`
 
 `.github/workflows/build.yml`, on every push, daily and on demand:
 
-1. `userspace` and `kernel` jobs build in clean `fedora:45` and `fedora:rawhide` containers on GitHub's arm64 runners
+1. `releases` asks Bodhi which Fedora releases are active (`ci/releases.py`: supported, branched and Rawhide, from
+   45 on; Fedora 44's iio-sensor-proxy has no SSC support). A new release gets packages the day Fedora branches it,
+   end-of-life releases stop being built and their packages stay published, frozen.
+2. `userspace` and `kernel` jobs build in clean Fedora containers of those releases on GitHub's arm64 runners
    (`ci/build.sh`). A package whose exact version is already published is skipped, so the daily run only rebuilds
    when Fedora updates `iio-sensor-proxy` or ishtar-kernel has a new commit.
-2. `publish` signs the new RPMs, keeps the last three builds of each package, regenerates the metadata
+3. `publish` signs the new RPMs, keeps the last three builds of each package, regenerates the metadata
    (`ci/publish.sh`) and replaces the `gh-pages` branch with a single commit. Source RPMs go to the
-   [sources release](https://github.com/lesser-panda/ishtar-packages/releases/tag/sources).
+   [sources release](https://github.com/lesser-panda/ishtar-packages/releases/tag/sources). Nothing is pushed when
+   nothing changed.
+4. `guard-test` checks the dnf guard (below) with real dnf against the live repository.
+
+## dnf guard
+
+`ishtar-config` installs a dnf5 actions hook (`/usr/libexec/ishtar/ishtar-upgrade-guard`) that stops a transaction,
+before anything is downloaded or changed, when it would:
+
+- bring in Fedora's `iio-sensor-proxy` (no SSC support) in place of `iio-sensor-proxy-ssc`;
+- remove one of these packages (upgrades and the replacement of old kernels are fine);
+- upgrade to a Fedora release (`dnf system-upgrade --releasever=N`) for which this repository has no build of an
+  installed package yet. A release this repository does not serve at all fails already when dnf loads the
+  repository (`skip_if_unavailable=0`).
+
+For an intentional change: `ISHTAR_GUARD=off dnf ...`.
 
 Secret needed: `RPM_SIGNING_KEY` (armoured private key, no passphrase).
 
