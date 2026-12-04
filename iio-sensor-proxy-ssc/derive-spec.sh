@@ -6,7 +6,7 @@
 #   - Release = Fedora's release + .sscN, so each Fedora update is followed by a rebuild here
 # Fails if Fedora's spec no longer has the lines this relies on, rather than producing a package without SSC.
 set -euo pipefail
-SRPM=$(realpath "$1"); OUT=$2; SSC_REL=${SSC_REL:-1}
+SRPM=$(realpath "$1"); OUT=$2; SSC_REL=${SSC_REL:-2}
 mkdir -p "$OUT"; cd "$OUT"
 rpm2cpio "$SRPM" | cpio -idm --quiet
 S=iio-sensor-proxy.spec
@@ -31,6 +31,7 @@ sed -i -E '/^%(auto)?setup/{/ -n /!s/$/ -n iio-sensor-proxy-%{version}/}' $S
 # after the main package's Release line: provides/obsoletes + libssc
 sed -i -E '0,/^Release:/{/^Release:/a\
 Provides:       iio-sensor-proxy = %{version}-%{release}\
+Provides:       iio-sensor-proxy%{?_isa} = %{version}-%{release}\
 Obsoletes:      iio-sensor-proxy < 1000\
 BuildRequires:  pkgconfig(libssc)
 }' $S
@@ -40,4 +41,6 @@ Obsoletes:      iio-sensor-proxy-docs < 1000' $S
 mv $S iio-sensor-proxy-ssc.spec
 grep -q -- '-Dssc-support=enabled' iio-sensor-proxy-ssc.spec
 grep -q "^Obsoletes:      iio-sensor-proxy < 1000$" iio-sensor-proxy-ssc.spec
+# KWin requires iio-sensor-proxy(aarch-64): without the arch-specific provide dnf cannot install Plasma (image, E058)
+grep -q "^Provides:       iio-sensor-proxy%{?_isa} = " iio-sensor-proxy-ssc.spec
 echo "derived iio-sensor-proxy-ssc.spec from $(basename "$SRPM")"
