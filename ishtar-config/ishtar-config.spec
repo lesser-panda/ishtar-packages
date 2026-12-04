@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.1
+Version:        0.4.2
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -52,6 +52,7 @@ install -Dm644 -t %{buildroot}%{_unitdir}/iio-sensor-proxy.service.d $S/systemd/
 install -Dm755 -t %{buildroot}%{_libexecdir}/ishtar $S/libexec/*
 install -Dm644 $S/sysusers/ishtar-fastrpc.conf %{buildroot}%{_sysusersdir}/ishtar-fastrpc.conf
 install -Dm644 $S/tmpfiles/ishtar.conf %{buildroot}%{_tmpfilesdir}/ishtar.conf
+install -Dm644 $S/tmpfiles/ishtar-plasma-setup.conf %{buildroot}%{_tmpfilesdir}/ishtar-plasma-setup.conf
 install -Dm644 $S/preset/80-ishtar.preset %{buildroot}%{_presetdir}/80-ishtar.preset
 mkdir -p %{buildroot}%{_datadir}/alsa
 cp -r $S/ucm2 %{buildroot}%{_datadir}/alsa/
@@ -90,6 +91,7 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_libexecdir}/ishtar/
 %{_sysusersdir}/ishtar-fastrpc.conf
 %{_tmpfilesdir}/ishtar.conf
+%{_tmpfilesdir}/ishtar-plasma-setup.conf
 %{_presetdir}/80-ishtar.preset
 %{_datadir}/alsa/ucm2/conf.d/sm8550/Xiaomi-13-Ultra.conf
 %{_datadir}/alsa/ucm2/Xiaomi/
@@ -100,6 +102,10 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Fri Dec 04 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.2-1
+- Plasma Setup: run the first-boot wizard in Kirigami mobile mode (QT_QUICK_CONTROLS_MOBILE) via the setup user's
+  plasma-workspace env; it was a clipped desktop layout at scale 3 (E061)
+
 * Fri Dec 04 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.1-1
 - iio-sensor-proxy: skip (condition) instead of failing when the phone's sensor data is not imported yet
 

@@ -17,7 +17,7 @@ mkosi-chroot systemctl enable docker.socket
 # new users get zsh (oh-my-zsh/Starship defaults in /etc/skel come in a later image step)
 mkosi-chroot sed -i 's|^SHELL=.*|SHELL=/bin/zsh|' /etc/default/useradd
 
-# Flathub for apps (user decision); the remote only, no apps
-mkosi-chroot flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+# Flathub for apps (user decision): static remote in mkosi.extra/etc/flatpak/remotes.d (no network at build time;
+# key identical to Fedora's signed fedora-flathub-remote, without its Filter=)
 
 # the locked root account stays locked; no default user (plasma-setup creates it)
