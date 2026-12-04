@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.3
+Version:        0.4.4
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -106,6 +106,9 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Fri Dec 04 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.4-1
+- iio-sensor-proxy: restart on failure; one SIGSEGV after a quick screen off/on left rotation dead until reboot (E064)
+
 * Fri Dec 04 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.3-1
 - Suspend actually sleeps: s2idle as logind's memory sleep mode (deep returns at once on this phone), and no
   system wakeup from the Wi-Fi port's WAKE# line, which the powered-down WCN7850 holds asserted (E062)
