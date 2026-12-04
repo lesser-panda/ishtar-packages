@@ -10,7 +10,8 @@ Source1:        LICENCE.linaro
 
 # the SM8550 QRD topology from Fedora's linux-firmware is the input; alsatplg decompiles and recompiles it
 BuildRequires:  qcom-firmware
-BuildRequires:  alsa-utils
+# alsatplg (Fedora: alsa-topology-utils)
+BuildRequires:  /usr/bin/alsatplg
 BuildRequires:  python3
 BuildRequires:  xz
 
