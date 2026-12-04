@@ -1,0 +1,42 @@
+#!/usr/bin/python3
+# mkosi post-output script (E065): make file capabilities in the image tar global.
+#
+# mkosi builds unprivileged, inside a user namespace: the kernel stores every file capability as VFS_CAP_REVISION_3
+# with the namespace's root uid (our uid, e.g. 1000) as rootid, and tar records exactly that. On the phone (initial user
+# namespace) a v3 capability whose rootid is not 0 is ignored, so kwin_wayland (CAP_SYS_NICE), newuidmap/newgidmap
+# (rootless containers), arping, clockdiff, mtr-packet, ... would run without their capabilities.
+# Rewrite each security.capability as VFS_CAP_REVISION_2 (same permitted/inheritable/effective, no rootid).
+import os, struct, sys, tarfile
+
+out = os.environ.get("OUTPUTDIR", ".")
+name = os.environ.get("IMAGE_ID", "ishtar-fedora")
+src = os.path.join(out, name + ".tar")
+if not os.path.exists(src):
+    src = os.path.join(out, "ishtar-fedora.tar")
+tmp = src + ".capfix"
+KEY = "SCHILY.xattr.security.capability"
+
+
+def fix(v):
+    b = v.encode("utf-8", "surrogateescape")
+    magic = struct.unpack("<I", b[:4])[0]
+    if magic & 0xFF000000 != 0x03000000 or len(b) != 24:
+        return None
+    v2 = struct.pack("<I", 0x02000000 | (magic & 0x1)) + b[4:20]
+    return v2.decode("utf-8", "surrogateescape")
+
+
+n = 0
+with tarfile.open(src, "r:") as tin, tarfile.open(tmp, "w:", format=tarfile.PAX_FORMAT) as tout:
+    for m in tin:
+        v = m.pax_headers.get(KEY)
+        if v is not None:
+            f = fix(v)
+            if f is not None:
+                m.pax_headers = dict(m.pax_headers)
+                m.pax_headers[KEY] = f
+                n += 1
+                print(f"capfix: {m.name} (v3 rootid -> v2)")
+        tout.addfile(m, tin.extractfile(m) if m.isreg() else None)
+os.replace(tmp, src)
+print(f"capfix: {n} file capabilities rewritten in {src}")
