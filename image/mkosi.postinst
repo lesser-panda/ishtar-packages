@@ -21,3 +21,9 @@ mkosi-chroot sed -i 's|^SHELL=.*|SHELL=/bin/zsh|' /etc/default/useradd
 # key identical to Fedora's signed fedora-flathub-remote, without its Filter=)
 
 # the locked root account stays locked; no default user (plasma-setup creates it)
+
+# The kernel package ran kernel-install while packages were installed, before mkosi.extra put /etc/kernel/cmdline in
+# place: its BLS entry has no options line (no root=), and extlinux.conf no append. Regenerate now (E065).
+mkosi-chroot kernel-install add-all
+grep -q '^options .*root=PARTLABEL=ishtar_root' "$BUILDROOT"/boot/loader/entries/*.conf || { echo "BLS entry without root= options" >&2; exit 1; }
+grep -q 'append .*root=PARTLABEL=ishtar_root' "$BUILDROOT"/boot/extlinux/extlinux.conf || { echo "extlinux.conf without append" >&2; exit 1; }

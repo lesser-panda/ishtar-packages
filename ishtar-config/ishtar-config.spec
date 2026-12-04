@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.5
+Version:        0.4.6
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -69,17 +69,17 @@ install -Dm644 $S/dnf/ishtar-upgrade-guard.actions %{buildroot}%{_sysconfdir}/dn
 systemd-sysusers %{_sysusersdir}/ishtar-fastrpc.conf >/dev/null 2>&1 || :
 systemd-tmpfiles --create %{_tmpfilesdir}/ishtar.conf >/dev/null 2>&1 || :
 udevadm control --reload >/dev/null 2>&1 || :
-%systemd_post ishtar-adsp.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service
+%systemd_post ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service
 
 %posttrans
 # boot entries written before this package was installed: rebuild U-Boot's menu from them (nothing else is touched)
 [ -d /boot/loader/entries ] && %{_libexecdir}/ishtar/ishtar-extlinux /boot >/dev/null 2>&1 || :
 
 %preun
-%systemd_preun ishtar-adsp.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service
+%systemd_preun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service
 
 %postun
-%systemd_postun ishtar-adsp.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service
+%systemd_postun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service
 
 %files
 %{_udevrulesdir}/60-ishtar-battery-auth.rules
@@ -94,6 +94,7 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/systemd/coredump.conf.d/50-ishtar.conf
 %{_unitdir}/hexagonrpcd.service
 %{_unitdir}/ishtar-adsp.service
+%{_unitdir}/ishtar-bdaddr.service
 %{_unitdir}/ishtar-battery-auth.service
 %{_unitdir}/ishtar-charge-limit.service
 %dir %{_unitdir}/iio-sensor-proxy.service.d
@@ -112,6 +113,10 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Sat Dec 05 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.6-1
+- ishtar-bdaddr.service: give hci0 the phone's own Bluetooth address from /var/lib/ishtar/bdaddr (written by the
+  installer) before bluetoothd starts; the package DT only has a placeholder (E065)
+
 * Fri Dec 04 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.5-1
 - Bounded logs: journal max 256 MB on disk / 64 MB in RAM, one month; core dumps max 512 MB
 

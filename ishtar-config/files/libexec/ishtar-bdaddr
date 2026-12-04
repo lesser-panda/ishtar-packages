@@ -1,0 +1,16 @@
+#!/bin/bash
+# Give the Bluetooth controller this phone's own public address (E065). The kernel package's DT carries a placeholder
+# (locally administered 02:15:4d:13:00:01, the same on every ishtar), so hci0 works out of the box; the real address,
+# taken from Android at install time, lives in /var/lib/ishtar/bdaddr. Runs before bluetoothd, while hci0 is off.
+F=/var/lib/ishtar/bdaddr
+A=$(grep -o -E '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' $F 2>/dev/null | head -1)
+[ -n "$A" ] || { echo "ishtar-bdaddr: no address in $F"; exit 0; }
+for i in $(seq 40); do [ -e /sys/class/bluetooth/hci0 ] && break; sleep 0.5; done
+[ -e /sys/class/bluetooth/hci0 ] || { echo "ishtar-bdaddr: no hci0" >&2; exit 1; }
+cur() { btmgmt --index 0 info 2>/dev/null | sed -nE 's/.*addr ([0-9A-Fa-f:]{17}).*/\1/p' | head -1; }
+[ "$(cur | tr a-f A-F)" = "$(echo $A | tr a-f A-F)" ] && { echo "ishtar-bdaddr: already set"; exit 0; }
+btmgmt --index 0 power off >/dev/null 2>&1 || true
+btmgmt --index 0 public-addr "$A" >/dev/null 2>&1 || true
+# the controller re-registers after the change: give it a few seconds before checking
+for i in $(seq 20); do [ "$(cur | tr a-f A-F)" = "$(echo $A | tr a-f A-F)" ] && { echo "ishtar-bdaddr: public address set"; exit 0; }; sleep 0.5; done
+echo "ishtar-bdaddr: could not set the address (now $(cur))" >&2; exit 1

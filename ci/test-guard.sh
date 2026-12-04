@@ -61,7 +61,13 @@ F=$(dnf repoquery -q --repo=fedora --repo=updates --latest-limit=1 --qf '%{name}
 [ -n "$F" ] || { echo "FAIL no Fedora iio-sensor-proxy found"; exit 1; }
 expect_blocked "Fedora's $F via --allowerasing" --repo=fedora --repo=updates install --allowerasing "$F"
 rpm -q iio-sensor-proxy-ssc libssc >/dev/null
-out=$(dnf -y install hexagonrpc 2>&1) || { echo "FAIL normal install blocked"; echo "$out" | tail -8; exit 1; }
+# right after publish GitHub Pages may still serve the previous file set: retry download errors only (a guard block
+# is reported at once)
+for try in 1 2 3 4 5 6; do
+  out=$(dnf -y install hexagonrpc 2>&1) && break
+  echo "$out" | grep -q -E 'Cannot download|All mirrors were tried|Status code: 404' && [ $try -lt 6 ] || { echo "FAIL normal install blocked"; echo "$out" | tail -8; exit 1; }
+  echo "  download error (Pages not updated yet?), retry $try"; dnf clean all >/dev/null; sleep 30
+done
 echo "ok   normal install (hexagonrpc) passes"
 if ISHTAR_GUARD=off dnf -y -q remove hexagonrpc >/dev/null 2>&1; then echo "ok   ISHTAR_GUARD=off override"; else echo "FAIL ISHTAR_GUARD=off override did not reach the guard"; exit 1; fi
 echo "guard tests passed"

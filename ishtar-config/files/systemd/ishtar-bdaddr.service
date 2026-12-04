@@ -1,0 +1,14 @@
+[Unit]
+Description=Set this phone's own Bluetooth address (from the install-time import)
+ConditionPathExists=/var/lib/ishtar/bdaddr
+After=sys-subsystem-bluetooth-devices-hci0.device
+Wants=sys-subsystem-bluetooth-devices-hci0.device
+Before=bluetooth.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/ishtar/ishtar-bdaddr
+RemainAfterExit=yes
+
+[Install]
+WantedBy=bluetooth.target

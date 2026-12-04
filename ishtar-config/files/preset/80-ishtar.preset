@@ -1,3 +1,4 @@
 enable ishtar-adsp.service
 enable ishtar-battery-auth.service
 enable hexagonrpcd.service
+enable ishtar-bdaddr.service
