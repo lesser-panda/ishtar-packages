@@ -35,6 +35,10 @@ BuildRequires:  patch
 BuildRequires:  rsync
 BuildRequires:  tar
 BuildRequires:  xz
+# Rust support (the Android binder for Waydroid is Rust-only since 7.x): rustc, the standard library source, bindgen
+BuildRequires:  rust
+BuildRequires:  rust-src
+BuildRequires:  bindgen-cli
 
 Provides:       installonlypkg(kernel)
 Provides:       kernel-uname-r = %{krel}
@@ -65,6 +69,10 @@ sed -i "s/^EXTRAVERSION.*/EXTRAVERSION = -%{release}.%{_target_cpu}/" Makefile
 scripts/config --set-str LOCALVERSION "" --disable LOCALVERSION_AUTO --disable WERROR \
                --set-str INITRAMFS_SOURCE ""
 make ARCH=arm64 olddefconfig
+# Kconfig drops options silently when a dependency is missing (no Rust toolchain = no binder): fail instead
+for o in RUST ANDROID_BINDER_IPC_RUST BTRFS_FS SECURITY_SELINUX BRIDGE_NETFILTER; do
+  grep -q "^CONFIG_$o=y" .config || { echo "CONFIG_$o missing after olddefconfig" >&2; exit 1; }
+done
 [ "$(make -s ARCH=arm64 kernelrelease)" = "%{krel}" ]
 
 %build

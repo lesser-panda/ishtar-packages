@@ -1,0 +1,2 @@
+# ishtar image: passwordless sudo for the wheel group (user decision 2026-12-02, as on the Redmi)
+%wheel ALL=(ALL) NOPASSWD: ALL

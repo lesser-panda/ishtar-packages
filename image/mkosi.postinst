@@ -1,0 +1,19 @@
+#!/bin/sh
+# mkosi post-installation script (runs in the image through mkosi-chroot). Defaults of the ishtar image; the phone's own
+# data, Wi-Fi and keys are added at install time.
+set -eu
+
+# graphical boot through the Plasma login manager; first boot goes through plasma-setup (creates the user)
+mkosi-chroot systemctl set-default graphical.target
+mkosi-chroot systemctl enable plasmalogin.service 2>/dev/null || mkosi-chroot systemctl enable plasma-login-manager.service
+mkosi-chroot systemctl enable sshd.service NetworkManager.service bluetooth.service chronyd.service
+# containers: the docker group for the user OOBE creates (Redmi choice); dockerd starts on demand
+mkosi-chroot systemctl enable docker.socket
+
+# new users get zsh (oh-my-zsh/Starship defaults in /etc/skel come in a later image step)
+mkosi-chroot sed -i 's|^SHELL=.*|SHELL=/bin/zsh|' /etc/default/useradd
+
+# Flathub for apps (user decision); the remote only, no apps
+mkosi-chroot flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+# the locked root account stays locked; no default user (plasma-setup creates it)

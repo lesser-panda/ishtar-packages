@@ -1,0 +1,9 @@
+[ishtar]
+name=Xiaomi 13 Ultra (ishtar) - Fedora $releasever - $basearch
+baseurl=https://lesser-panda.github.io/ishtar-packages/fedora/$releasever/$basearch/
+enabled=1
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-ishtar
+metadata_expire=6h
+# an upgrade to a release this repository does not serve yet must fail, not continue without our packages
+skip_if_unavailable=0

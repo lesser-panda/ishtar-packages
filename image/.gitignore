@@ -1,0 +1,4 @@
+mkosi.tools/
+mkosi.tools.manifest
+mkosi.tools.*
+*.cache-pre-*
