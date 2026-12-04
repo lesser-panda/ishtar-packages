@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.2.0
+Version:        0.3.0
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -14,6 +14,9 @@ Requires:       util-linux-core
 Requires:       kmod
 Requires:       python3
 Requires:       systemd-udev
+# boot integration: kernel-install (systemd-udev) + dracut write BLS entries, 95-ishtar-extlinux.install turns them
+# into /boot/extlinux/{extlinux.conf,uboot-menu.env} for U-Boot (E055)
+Requires:       dracut
 # dnf guard (goal_resolved + JSON mode + raise_error)
 Requires:       libdnf5-plugin-actions
 BuildRequires:  systemd-rpm-macros
@@ -27,7 +30,9 @@ SSC sensors through hexagonrpcd and iio-sensor-proxy, and the ALSA UCM
 configuration for speakers and microphones. A dnf guard stops transactions
 that would break the phone: Fedora's iio-sensor-proxy replacing the SSC build,
 removal of these packages, or a release upgrade before this repository serves
-the target release.
+the target release. Kernel installs and removals keep U-Boot's boot menu
+(/boot/extlinux) in step with the installed kernels, each with its own
+device tree.
 
 Vendor sensor data (registry, ACDB, DSP libraries) is not included: it has to
 come from the phone itself into /var/lib/ishtar-sensors; the sensors stay off
@@ -49,6 +54,9 @@ install -Dm644 $S/preset/80-ishtar.preset %{buildroot}%{_presetdir}/80-ishtar.pr
 mkdir -p %{buildroot}%{_datadir}/alsa
 cp -r $S/ucm2 %{buildroot}%{_datadir}/alsa/
 mkdir -p %{buildroot}%{_sharedstatedir}/ishtar
+install -Dm755 $S/kernel-install/95-ishtar-extlinux.install %{buildroot}%{_prefix}/lib/kernel/install.d/95-ishtar-extlinux.install
+install -Dm644 $S/kernel-install/50-ishtar.conf %{buildroot}%{_prefix}/lib/kernel/install.conf.d/50-ishtar.conf
+install -Dm644 $S/kernel-install/devicetree %{buildroot}%{_prefix}/lib/kernel/devicetree
 install -Dm644 $S/dnf/ishtar-upgrade-guard.actions %{buildroot}%{_sysconfdir}/dnf/libdnf5-plugins/actions.d/ishtar-upgrade-guard.actions
 
 %post
@@ -56,6 +64,10 @@ systemd-sysusers %{_sysusersdir}/ishtar-fastrpc.conf >/dev/null 2>&1 || :
 systemd-tmpfiles --create %{_tmpfilesdir}/ishtar.conf >/dev/null 2>&1 || :
 udevadm control --reload >/dev/null 2>&1 || :
 %systemd_post ishtar-adsp.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service
+
+%posttrans
+# boot entries written before this package was installed: rebuild U-Boot's menu from them (nothing else is touched)
+[ -d /boot/loader/entries ] && %{_libexecdir}/ishtar/ishtar-extlinux /boot >/dev/null 2>&1 || :
 
 %preun
 %systemd_preun ishtar-adsp.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service
@@ -81,8 +93,15 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_datadir}/alsa/ucm2/Xiaomi/
 %dir %{_sharedstatedir}/ishtar
 %config(noreplace) %{_sysconfdir}/dnf/libdnf5-plugins/actions.d/ishtar-upgrade-guard.actions
+%{_prefix}/lib/kernel/install.d/95-ishtar-extlinux.install
+%{_prefix}/lib/kernel/install.conf.d/50-ishtar.conf
+%{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Fri Dec 04 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.3.0-1
+- Boot integration for U-Boot: kernel-install layout=bls with the per-kernel device tree, and a plugin that writes
+  /boot/extlinux/extlinux.conf (positional labels) plus uboot-menu.env for U-Boot's volume-key boot menu (E055)
+
 * Thu Dec 03 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.2.0-1
 - dnf upgrade guard: no Fedora iio-sensor-proxy, no removal of our packages, no release upgrade before the repo
   serves the target release

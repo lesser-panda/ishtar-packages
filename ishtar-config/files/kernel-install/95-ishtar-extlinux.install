@@ -1,0 +1,10 @@
+#!/bin/sh
+# kernel-install plugin (ishtar-config): after systemd's 90-loaderentry.install has written or removed the Boot Loader
+# Specification entry, rebuild /boot/extlinux/extlinux.conf for U-Boot from all entries.
+COMMAND="$1"
+case "$COMMAND" in
+    add|remove) ;;
+    *) exit 0 ;;
+esac
+[ "$KERNEL_INSTALL_LAYOUT" = bls ] || exit 0
+exec /usr/libexec/ishtar/ishtar-extlinux "${KERNEL_INSTALL_BOOT_ROOT:-/boot}"
