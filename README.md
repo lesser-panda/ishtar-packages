@@ -12,6 +12,7 @@ dnf repository on GitHub Pages: <https://lesser-panda.github.io/ishtar-packages/
 |---|---|---|
 | `kernel-ishtar` | Linux v7.4-rc5 + the [ishtar-kernel](https://github.com/lesser-panda/ishtar-kernel) patch series and config | kernel.org + ishtar-kernel |
 | `ishtar-config` | ADSP start (firmware from the phone's own modem partition, read-only), battery authentication for the charger firmware, battery charge limit for UPower/PowerDevil, SSC sensor wiring, ALSA UCM, U-Boot boot menu kept in step with the installed kernels (kernel-install plugin) | this repository |
+| `ishtar-audio-topology` | the ADSP audio topology for the speakers and microphones: linux-firmware's SM8550 QRD topology (Linaro, BSD-3-Clause) with the speaker path moved to secondary MI2S, generated at build time | linux-firmware + `ishtar-audio-topology/ishtar-tplg-edit.py` |
 | `hexagonrpc` | FastRPC file server for the ADSP sensors | [linux-msm/hexagonrpc](https://github.com/linux-msm/hexagonrpc) + one patch |
 | `libssc` | Qualcomm Sensor Core client library | [libssc](https://libssc.dylanvanassche.be) 0.4.4 + one patch |
 | `iio-sensor-proxy-ssc` | Fedora's iio-sensor-proxy, rebuilt with SSC support; replaces `iio-sensor-proxy` | Fedora's current source package, see `iio-sensor-proxy-ssc/derive-spec.sh` |

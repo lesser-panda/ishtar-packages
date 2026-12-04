@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.3.0
+Version:        0.4.0
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -17,6 +17,8 @@ Requires:       systemd-udev
 # boot integration: kernel-install (systemd-udev) + dracut write BLS entries, 95-ishtar-extlinux.install turns them
 # into /boot/extlinux/{extlinux.conf,uboot-menu.env} for U-Boot (E055)
 Requires:       dracut
+# speakers + microphones: the ADSP audio topology (BSD-3-Clause, generated from linux-firmware), with the UCM below
+Requires:       ishtar-audio-topology
 # dnf guard (goal_resolved + JSON mode + raise_error)
 Requires:       libdnf5-plugin-actions
 BuildRequires:  systemd-rpm-macros
@@ -98,6 +100,9 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Fri Dec 04 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.0-1
+- Require ishtar-audio-topology: the sound card needs the Xiaomi 13 Ultra AudioReach topology
+
 * Fri Dec 04 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.3.0-1
 - Boot integration for U-Boot: kernel-install layout=bls with the per-kernel device tree, and a plugin that writes
   /boot/extlinux/extlinux.conf (positional labels) plus uboot-menu.env for U-Boot's volume-key boot menu (E055)

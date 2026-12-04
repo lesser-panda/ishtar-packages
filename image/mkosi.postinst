@@ -3,6 +3,10 @@
 # data, Wi-Fi and keys are added at install time.
 set -eu
 
+# first boot belongs to plasma-setup (language, timezone, user, by touch): systemd-firstboot would stop the boot at a
+# console prompt for the timezone (machine-id is left uninitialised on purpose), unanswerable on a phone (E058)
+mkosi-chroot systemctl mask systemd-firstboot.service
+
 # graphical boot through the Plasma login manager; first boot goes through plasma-setup (creates the user)
 mkosi-chroot systemctl set-default graphical.target
 mkosi-chroot systemctl enable plasmalogin.service 2>/dev/null || mkosi-chroot systemctl enable plasma-login-manager.service

@@ -29,12 +29,15 @@ for PKG in "$@"; do
       dnf -y -q --enablerepo='*-source' download --srpm --destdir "$d" iio-sensor-proxy
       "$TOP/iio-sensor-proxy-ssc/derive-spec.sh" "$d"/iio-sensor-proxy-*.src.rpm "$B/SOURCES"
       SPEC=$B/SOURCES/iio-sensor-proxy-ssc.spec ;;
+    ishtar-audio-topology)
+      cp "$TOP/$PKG"/ishtar-tplg-edit.py "$TOP/$PKG"/LICENCE.linaro "$B/SOURCES/"
+      SPEC=$TOP/$PKG/$PKG.spec ;;
     ishtar-config)
       cp -r "$TOP/ishtar-config/files" "$B/SOURCES/"
       SPEC=$TOP/ishtar-config/ishtar-config.spec ;;
     kernel-ishtar)
       IK=$(git ls-remote https://github.com/lesser-panda/ishtar-kernel refs/heads/main | cut -f1)
-      IKD=$(curl -sf "https://api.github.com/repos/lesser-panda/ishtar-kernel/commits/$IK" | python3 -c 'import json,sys; print(json.load(sys.stdin)["commit"]["committer"]["date"][:10].replace("-",""))')
+      IKD=$(curl -sf "https://api.github.com/repos/lesser-panda/ishtar-kernel/commits/$IK" | python3 -c 'import json,sys; import re; print(re.sub(r"\D", "", json.load(sys.stdin)["commit"]["committer"]["date"])[:14])')
       DEF=(--define "ik_commit $IK" --define "ik_date $IKD")
       SPEC=$TOP/kernel-ishtar/kernel-ishtar.spec ;;
     *)

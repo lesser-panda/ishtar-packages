@@ -1,7 +1,9 @@
 # Linux for the Xiaomi 13 Ultra (ishtar): upstream release candidate + the ishtar-kernel patch series and config.
-# CI passes the ishtar-kernel commit: --define "ik_commit <sha>" --define "ik_date YYYYMMDD"
+# CI passes the ishtar-kernel commit: --define "ik_commit <sha>" --define "ik_date YYYYMMDDHHMMSS" (commit time, UTC).
+# The full timestamp keeps releases in order: with the date alone two builds of one day were ordered by their commit
+# hash (rpmvercmp compares "git10ebf5a" and "git7b17660" as numbers 10 > 7), so an older kernel could win (E058).
 %{!?ik_commit:%global ik_commit 0000000000000000000000000000000000000000}
-%{!?ik_date:%global ik_date 19700101}
+%{!?ik_date:%global ik_date 19700101000000}
 %global ik_short %(c=%{ik_commit}; echo ${c:0:7})
 %global upstream_tag v7.4-rc5
 %global upstream_dir linux-7.4-rc5
