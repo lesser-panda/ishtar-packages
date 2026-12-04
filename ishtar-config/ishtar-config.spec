@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.4
+Version:        0.4.5
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -48,6 +48,8 @@ until it is there.
 S=%{_sourcedir}/files
 install -Dm644 -t %{buildroot}%{_udevrulesdir} $S/udev/*.rules
 install -Dm644 $S/sleep/ishtar.conf %{buildroot}%{_prefix}/lib/systemd/sleep.conf.d/ishtar.conf
+install -Dm644 $S/journald/50-ishtar.conf %{buildroot}%{_prefix}/lib/systemd/journald.conf.d/50-ishtar.conf
+install -Dm644 $S/coredump/50-ishtar.conf %{buildroot}%{_prefix}/lib/systemd/coredump.conf.d/50-ishtar.conf
 install -Dm644 -t %{buildroot}%{_unitdir} $S/systemd/*.service
 install -Dm644 -t %{buildroot}%{_unitdir}/iio-sensor-proxy.service.d $S/systemd/iio-sensor-proxy.service.d/*.conf
 install -Dm755 -t %{buildroot}%{_libexecdir}/ishtar $S/libexec/*
@@ -86,6 +88,10 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_udevrulesdir}/60-ishtar-pcie-wake.rules
 %dir %{_prefix}/lib/systemd/sleep.conf.d
 %{_prefix}/lib/systemd/sleep.conf.d/ishtar.conf
+%dir %{_prefix}/lib/systemd/journald.conf.d
+%{_prefix}/lib/systemd/journald.conf.d/50-ishtar.conf
+%dir %{_prefix}/lib/systemd/coredump.conf.d
+%{_prefix}/lib/systemd/coredump.conf.d/50-ishtar.conf
 %{_unitdir}/hexagonrpcd.service
 %{_unitdir}/ishtar-adsp.service
 %{_unitdir}/ishtar-battery-auth.service
@@ -106,6 +112,9 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Fri Dec 04 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.5-1
+- Bounded logs: journal max 256 MB on disk / 64 MB in RAM, one month; core dumps max 512 MB
+
 * Fri Dec 04 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.4-1
 - iio-sensor-proxy: restart on failure; one SIGSEGV after a quick screen off/on left rotation dead until reboot (E064)
 
