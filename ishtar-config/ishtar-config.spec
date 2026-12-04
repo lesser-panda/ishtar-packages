@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.0
+Version:        0.4.1
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -100,6 +100,9 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Fri Dec 04 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.1-1
+- iio-sensor-proxy: skip (condition) instead of failing when the phone's sensor data is not imported yet
+
 * Fri Dec 04 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.0-1
 - Require ishtar-audio-topology: the sound card needs the Xiaomi 13 Ultra AudioReach topology
 
