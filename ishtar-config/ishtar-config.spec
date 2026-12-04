@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.2
+Version:        0.4.3
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -47,6 +47,7 @@ until it is there.
 %install
 S=%{_sourcedir}/files
 install -Dm644 -t %{buildroot}%{_udevrulesdir} $S/udev/*.rules
+install -Dm644 $S/sleep/ishtar.conf %{buildroot}%{_prefix}/lib/systemd/sleep.conf.d/ishtar.conf
 install -Dm644 -t %{buildroot}%{_unitdir} $S/systemd/*.service
 install -Dm644 -t %{buildroot}%{_unitdir}/iio-sensor-proxy.service.d $S/systemd/iio-sensor-proxy.service.d/*.conf
 install -Dm755 -t %{buildroot}%{_libexecdir}/ishtar $S/libexec/*
@@ -82,6 +83,9 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_udevrulesdir}/60-ishtar-battery-auth.rules
 %{_udevrulesdir}/60-ishtar-charge-limit.rules
 %{_udevrulesdir}/81-ishtar-ssc.rules
+%{_udevrulesdir}/60-ishtar-pcie-wake.rules
+%dir %{_prefix}/lib/systemd/sleep.conf.d
+%{_prefix}/lib/systemd/sleep.conf.d/ishtar.conf
 %{_unitdir}/hexagonrpcd.service
 %{_unitdir}/ishtar-adsp.service
 %{_unitdir}/ishtar-battery-auth.service
@@ -102,6 +106,10 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Fri Dec 04 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.3-1
+- Suspend actually sleeps: s2idle as logind's memory sleep mode (deep returns at once on this phone), and no
+  system wakeup from the Wi-Fi port's WAKE# line, which the powered-down WCN7850 holds asserted (E062)
+
 * Fri Dec 04 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.2-1
 - Plasma Setup: run the first-boot wizard in Kirigami mobile mode (QT_QUICK_CONTROLS_MOBILE) via the setup user's
   plasma-workspace env; it was a clipped desktop layout at scale 3 (E061)

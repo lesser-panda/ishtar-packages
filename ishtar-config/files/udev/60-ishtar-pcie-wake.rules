@@ -1,0 +1,5 @@
+# E062: the PCI core (new WAKE# support) arms GPIO 96, the WCN7850 port's WAKE#, as a level-low system wakeup. ath12k
+# powers the chip fully down on suspend (no WoWLAN), and the chip then holds WAKE# low: every suspend ended after
+# milliseconds ("PM: Triggering wakeup from IRQ" = msmgpio 96). Nothing useful can come from that line while the chip
+# is off, so the root port above the Wi-Fi chip does not get to wake the system. Remove when upstream handles it.
+ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:00:00.0", ATTR{power/wakeup}=="enabled", ATTR{power/wakeup}="disabled"
