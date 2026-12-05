@@ -1,11 +1,11 @@
 #!/bin/bash
 # ishtar-swapfile: make sure /var/swap/swapfile exists and is usable as swap (run before var-swap-swapfile.swap).
 # btrfs root: /var/swap is a nested subvolume (excluded from snapshots of the root, no fstab entry needed); the file
-# is created with `btrfs filesystem mkswapfile` (NOCOW, preallocated). Size: SWAPFILE_SIZE (default 8g). Refuses when
+# is created with `btrfs filesystem mkswapfile` (NOCOW, preallocated). Size: SWAPFILE_SIZE (default 4g). Refuses when
 # less than 16 GiB would remain free. The SELinux policy has no swapfile_t rule for this path, so the label is set on
 # every boot (a full relabel would reset it to var_t and systemd could not swapon it).
 set -euo pipefail
-D=/var/swap F=/var/swap/swapfile SIZE=${SWAPFILE_SIZE:-8g}
+D=/var/swap F=/var/swap/swapfile SIZE=${SWAPFILE_SIZE:-4g}
 log() { echo "ishtar-swapfile: $*"; }
 
 if [ ! -f "$F" ]; then
