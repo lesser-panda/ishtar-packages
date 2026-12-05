@@ -1,8 +1,10 @@
 [Unit]
 Description=Create/prepare the swap file /var/swap/swapfile
 DefaultDependencies=no
+# not After=local-fs.target: tmp.mount (part of it) is ordered after swap.target -> ordering cycle; /var is on the
+# root file system, which only has to be writable
 RequiresMountsFor=/var
-After=local-fs.target
+After=systemd-remount-fs.service
 Before=var-swap-swapfile.swap swap.target shutdown.target
 Conflicts=shutdown.target
 

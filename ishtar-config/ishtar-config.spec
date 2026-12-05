@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.12
+Version:        0.4.13
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -74,7 +74,7 @@ udevadm control --reload >/dev/null 2>&1 || :
 
 # units added after a first install are not enabled by %%systemd_post on upgrade: apply their preset once
 # (ishtar-bdaddr: 0.4.6, ishtar-clock-save: 0.4.10, swap file: 0.4.11; RPM allows one trigger per package name)
-%triggerun -- ishtar-config < 0.4.12
+%triggerun -- ishtar-config < 0.4.13
 systemctl --no-reload preset ishtar-bdaddr.service ishtar-clock-save.service ishtar-clock-save.timer ishtar-swapfile.service var-swap-swapfile.swap >/dev/null 2>&1 || :
 
 %posttrans
@@ -125,6 +125,10 @@ systemctl --no-reload preset ishtar-bdaddr.service ishtar-clock-save.service ish
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Sat Dec 05 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.13-1
+- ishtar-swapfile.service: order after systemd-remount-fs instead of local-fs.target (tmp.mount is ordered after
+  swap.target: the cycle made systemd drop tmp.mount, sometimes also the swap job)
+
 * Sat Dec 05 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.12-1
 - swap file 4 GiB instead of 8 (zram already gives 8 GiB; the file is only overflow); an existing file is kept
 
