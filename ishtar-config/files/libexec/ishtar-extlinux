@@ -105,7 +105,7 @@ menu = [f"bootmenu_{i}={e['label']}=setenv pxe_label_override {e['id']}; run ish
         for i, e in enumerate(entries)]
 n = len(menu)
 menu += [f"bootmenu_{n}=Fastboot (USB)=run fastboot",
-         f"bootmenu_{n + 1}=Reset (back to Android)=reset",
+         f"bootmenu_{n + 1}=Android (clears the boot-recovery flag, then resets)=run android",
          f"bootmenu_{n + 2}=Power off=poweroff"]
 files["uboot-menu.env"] = "\n".join(menu) + "\n"
 

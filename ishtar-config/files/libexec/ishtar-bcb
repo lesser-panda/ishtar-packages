@@ -1,0 +1,16 @@
+#!/bin/bash
+# ishtar-bcb set|clear|show: the boot choice for ABL (E068, as Redmi E020). misc[0:32] is the bootloader control block
+# command: "boot-recovery" = ABL boots recovery_a (our U-Boot -> Fedora) on every boot; empty = Android.
+# U-Boot sets it itself before starting Linux; use `ishtar-bcb clear && systemctl reboot` to go to Android.
+# Only the first 32 bytes of misc are ever touched.
+set -euo pipefail
+M=/dev/disk/by-partlabel/misc
+[ -b $M ] || { echo "ishtar-bcb: no misc partition" >&2; exit 1; }
+[ $(blockdev --getsize64 $M) -ge 32768 ] || { echo "ishtar-bcb: misc too small, refusing" >&2; exit 1; }
+show() { dd if=$M bs=32 count=1 status=none | tr -d '\0'; echo; }
+case "${1:-show}" in
+  show)  printf 'misc[0:32] = "%s"\n' "$(show)";;
+  set)   { printf 'boot-recovery'; head -c 19 /dev/zero; } | dd of=$M bs=32 count=1 conv=notrunc,fsync status=none; echo "next boot: U-Boot (Fedora)";;
+  clear) head -c 32 /dev/zero | dd of=$M bs=32 count=1 conv=notrunc,fsync status=none; echo "next boot: Android";;
+  *) echo "usage: ishtar-bcb set|clear|show" >&2; exit 2;;
+esac

@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.7
+Version:        0.4.8
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -115,6 +115,12 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Sat Dec 05 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.8-1
+- ishtar-bcb set|clear|show: the ABL boot choice in misc[0:32] ("boot-recovery" = U-Boot in recovery_a); go to
+  Android with `ishtar-bcb clear && systemctl reboot` (E068, design as Redmi E020)
+- ishtar-extlinux: the U-Boot menu's Android entry runs `android` (clears the flag first); a plain reset would
+  return to U-Boot while the flag is set
+
 * Sat Dec 05 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.7-1
 - dracut: put the WCN7850 Wi-Fi firmware and the regulatory db into every initramfs; ath12k is built in and
   probes before the root is mounted (installed system had no Wi-Fi, E066)
