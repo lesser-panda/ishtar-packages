@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.6
+Version:        0.4.7
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -47,6 +47,7 @@ until it is there.
 %install
 S=%{_sourcedir}/files
 install -Dm644 -t %{buildroot}%{_udevrulesdir} $S/udev/*.rules
+install -Dm644 $S/dracut/50-ishtar.conf %{buildroot}%{_prefix}/lib/dracut/dracut.conf.d/50-ishtar.conf
 install -Dm644 $S/sleep/ishtar.conf %{buildroot}%{_prefix}/lib/systemd/sleep.conf.d/ishtar.conf
 install -Dm644 $S/journald/50-ishtar.conf %{buildroot}%{_prefix}/lib/systemd/journald.conf.d/50-ishtar.conf
 install -Dm644 $S/coredump/50-ishtar.conf %{buildroot}%{_prefix}/lib/systemd/coredump.conf.d/50-ishtar.conf
@@ -88,6 +89,7 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_udevrulesdir}/60-ishtar-pcie-wake.rules
 %dir %{_prefix}/lib/systemd/sleep.conf.d
 %{_prefix}/lib/systemd/sleep.conf.d/ishtar.conf
+%{_prefix}/lib/dracut/dracut.conf.d/50-ishtar.conf
 %dir %{_prefix}/lib/systemd/journald.conf.d
 %{_prefix}/lib/systemd/journald.conf.d/50-ishtar.conf
 %dir %{_prefix}/lib/systemd/coredump.conf.d
@@ -113,6 +115,12 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Sat Dec 05 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.7-1
+- dracut: put the WCN7850 Wi-Fi firmware and the regulatory db into every initramfs; ath12k is built in and
+  probes before the root is mounted (installed system had no Wi-Fi, E066)
+- ishtar-extlinux: paths relative to the /boot partition even when kernel-install ran with /boot as a plain
+  directory (image build wrote /boot/fedora/..., U-Boot found no kernel, E066)
+
 * Sat Dec 05 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.6-1
 - ishtar-bdaddr.service: give hci0 the phone's own Bluetooth address from /var/lib/ishtar/bdaddr (written by the
   installer) before bluetoothd starts; the package DT only has a placeholder (E065)

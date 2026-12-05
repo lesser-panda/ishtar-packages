@@ -29,6 +29,16 @@ def natkey(s):
     return [(0, int(p)) if p.isdigit() else (1, p) for p in re.split(r"(\d+)", s or "") if p]
 
 
+def bootrel(v):
+    """U-Boot reads the /boot partition, so paths must be relative to its root. kernel-install writes them relative
+    to its $BOOT; when it ran with /boot as a plain directory (image build) they start with /boot/ (E065: U-Boot then
+    found no kernel). Strip that prefix when the file exists only without it."""
+    if v.startswith("/boot/") and not os.path.exists(os.path.join(boot, v.lstrip("/"))) \
+            and os.path.exists(os.path.join(boot, v[len("/boot/"):])):
+        return v[len("/boot"):]
+    return v
+
+
 def parse(path):
     e = {"initrd": []}
     with open(path, encoding="utf-8") as f:
@@ -38,6 +48,8 @@ def parse(path):
                 continue
             k, _, v = line.partition(" ")
             v = v.strip()
+            if k in ("linux", "initrd", "devicetree"):
+                v = bootrel(v)
             if k == "initrd":
                 e["initrd"].append(v)
             elif k == "options":
