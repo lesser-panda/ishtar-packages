@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.10
+Version:        0.4.11
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -51,7 +51,7 @@ install -Dm644 $S/dracut/50-ishtar.conf %{buildroot}%{_prefix}/lib/dracut/dracut
 install -Dm644 $S/sleep/ishtar.conf %{buildroot}%{_prefix}/lib/systemd/sleep.conf.d/ishtar.conf
 install -Dm644 $S/journald/50-ishtar.conf %{buildroot}%{_prefix}/lib/systemd/journald.conf.d/50-ishtar.conf
 install -Dm644 $S/coredump/50-ishtar.conf %{buildroot}%{_prefix}/lib/systemd/coredump.conf.d/50-ishtar.conf
-install -Dm644 -t %{buildroot}%{_unitdir} $S/systemd/*.service $S/systemd/*.timer
+install -Dm644 -t %{buildroot}%{_unitdir} $S/systemd/*.service $S/systemd/*.timer $S/systemd/*.swap
 install -Dm644 -t %{buildroot}%{_unitdir}/iio-sensor-proxy.service.d $S/systemd/iio-sensor-proxy.service.d/*.conf
 install -Dm755 -t %{buildroot}%{_libexecdir}/ishtar $S/libexec/*
 install -Dm644 $S/sysusers/ishtar-fastrpc.conf %{buildroot}%{_sysusersdir}/ishtar-fastrpc.conf
@@ -70,22 +70,22 @@ install -Dm644 $S/dnf/ishtar-upgrade-guard.actions %{buildroot}%{_sysconfdir}/dn
 systemd-sysusers %{_sysusersdir}/ishtar-fastrpc.conf >/dev/null 2>&1 || :
 systemd-tmpfiles --create %{_tmpfilesdir}/ishtar.conf >/dev/null 2>&1 || :
 udevadm control --reload >/dev/null 2>&1 || :
-%systemd_post ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer
+%systemd_post ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer ishtar-swapfile.service var-swap-swapfile.swap
 
 # units added after a first install are not enabled by %%systemd_post on upgrade: apply their preset once
-# (ishtar-bdaddr: 0.4.6, ishtar-clock-save: 0.4.10; RPM allows one trigger per package name)
-%triggerun -- ishtar-config < 0.4.10
-systemctl --no-reload preset ishtar-bdaddr.service ishtar-clock-save.service ishtar-clock-save.timer >/dev/null 2>&1 || :
+# (ishtar-bdaddr: 0.4.6, ishtar-clock-save: 0.4.10, swap file: 0.4.11; RPM allows one trigger per package name)
+%triggerun -- ishtar-config < 0.4.11
+systemctl --no-reload preset ishtar-bdaddr.service ishtar-clock-save.service ishtar-clock-save.timer ishtar-swapfile.service var-swap-swapfile.swap >/dev/null 2>&1 || :
 
 %posttrans
 # boot entries written before this package was installed: rebuild U-Boot's menu from them (nothing else is touched)
 [ -d /boot/loader/entries ] && %{_libexecdir}/ishtar/ishtar-extlinux /boot >/dev/null 2>&1 || :
 
 %preun
-%systemd_preun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer
+%systemd_preun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer ishtar-swapfile.service var-swap-swapfile.swap
 
 %postun
-%systemd_postun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer
+%systemd_postun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer ishtar-swapfile.service var-swap-swapfile.swap
 
 %files
 %{_udevrulesdir}/60-ishtar-battery-auth.rules
@@ -107,6 +107,8 @@ systemctl --no-reload preset ishtar-bdaddr.service ishtar-clock-save.service ish
 %{_unitdir}/ishtar-clock-save.service
 %{_unitdir}/ishtar-clock-save-refresh.service
 %{_unitdir}/ishtar-clock-save.timer
+%{_unitdir}/ishtar-swapfile.service
+%{_unitdir}/var-swap-swapfile.swap
 %dir %{_unitdir}/iio-sensor-proxy.service.d
 %{_unitdir}/iio-sensor-proxy.service.d/20-ishtar-ssc.conf
 %{_libexecdir}/ishtar/
@@ -123,6 +125,11 @@ systemctl --no-reload preset ishtar-bdaddr.service ishtar-clock-save.service ish
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Sat Dec 05 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.11-1
+- swap file: 8 GiB /var/swap/swapfile (nested btrfs subvolume, NOCOW via btrfs mkswapfile) at priority 10, after
+  zram0 (100); created on first boot by ishtar-swapfile.service (needs 16 GiB free beyond it; SWAPFILE_SIZE
+  overrides), which also sets swapfile_t on every boot (no policy rule for this path)
+
 * Sat Dec 05 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.10-1
 - ishtar-bcb: write the 32 bytes in one go from a file (the pipe gave dd a short read: "boot-recovery" over a
   longer old command left e.g. "boot-recoveryloader", and the command failed with 141); read back and compare;

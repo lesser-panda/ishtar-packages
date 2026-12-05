@@ -1,0 +1,15 @@
+[Unit]
+Description=Create/prepare the swap file /var/swap/swapfile
+DefaultDependencies=no
+RequiresMountsFor=/var
+After=local-fs.target
+Before=var-swap-swapfile.swap swap.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/ishtar/ishtar-swapfile
+
+[Install]
+WantedBy=swap.target

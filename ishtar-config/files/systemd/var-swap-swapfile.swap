@@ -1,0 +1,14 @@
+[Unit]
+Description=Swap file on the UFS (overflow after zram)
+Requires=ishtar-swapfile.service
+After=ishtar-swapfile.service
+ConditionPathExists=/var/swap/swapfile
+
+# zram0 (zram-generator) has priority 100: this is only used when compressed RAM swap is full
+[Swap]
+What=/var/swap/swapfile
+Priority=10
+Options=discard
+
+[Install]
+WantedBy=swap.target
