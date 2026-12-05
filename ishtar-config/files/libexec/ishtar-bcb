@@ -2,15 +2,40 @@
 # ishtar-bcb set|clear|show: the boot choice for ABL (E068, as Redmi E020). misc[0:32] is the bootloader control block
 # command: "boot-recovery" = ABL boots recovery_a (our U-Boot -> Fedora) on every boot; empty = Android.
 # U-Boot sets it itself before starting Linux; use `ishtar-bcb clear && systemctl reboot` to go to Android.
-# Only the first 32 bytes of misc are ever touched.
+# Only the first 32 bytes of misc are ever touched; every write is read back and compared.
 set -euo pipefail
-M=/dev/disk/by-partlabel/misc
-[ -b $M ] || { echo "ishtar-bcb: no misc partition" >&2; exit 1; }
-[ $(blockdev --getsize64 $M) -ge 32768 ] || { echo "ishtar-bcb: misc too small, refusing" >&2; exit 1; }
-show() { dd if=$M bs=32 count=1 status=none | tr -d '\0'; echo; }
+
+# exactly one partition named "misc", and it must be on the internal UFS (not a USB disk with the same label)
+M=""
+for b in /sys/class/block/*; do
+	[ -f "$b/partition" ] && grep -qx 'PARTNAME=misc' "$b/uevent" 2>/dev/null || continue
+	[ -z "$M" ] || { echo "ishtar-bcb: more than one partition named misc, refusing" >&2; exit 1; }
+	case "$(readlink -f "$b")" in
+		*ufshc*|*/ufs*) M=/dev/$(basename "$b");;
+		*) echo "ishtar-bcb: misc partition $(basename "$b") is not on the internal UFS, refusing" >&2; exit 1;;
+	esac
+done
+[ -n "$M" ] && [ -b "$M" ] || { echo "ishtar-bcb: no misc partition" >&2; exit 1; }
+[ "$(blockdev --getsize64 "$M")" -ge 32768 ] || { echo "ishtar-bcb: misc too small, refusing" >&2; exit 1; }
+
+show() { dd if="$M" bs=32 count=1 status=none | tr -d '\0'; echo; }
+
+# write32 TEXT: misc[0:32] = TEXT padded with NULs, then read back and compare
+write32() {
+	local t
+	t=$(mktemp)
+	trap 'rm -f "$t"' RETURN
+	printf '%s' "$1" > "$t"
+	truncate -s 32 "$t"
+	dd if="$t" of="$M" bs=32 count=1 conv=notrunc,fsync status=none
+	# read back past the page cache (O_DIRECT needs a whole logical block)
+	cmp -s -n 32 "$t" <(dd if="$M" bs="$(blockdev --getss "$M")" count=1 iflag=direct status=none) ||
+		{ echo "ishtar-bcb: read-back of misc[0:32] differs, misc now holds \"$(show)\"" >&2; return 1; }
+}
+
 case "${1:-show}" in
   show)  printf 'misc[0:32] = "%s"\n' "$(show)";;
-  set)   { printf 'boot-recovery'; head -c 19 /dev/zero; } | dd of=$M bs=32 count=1 conv=notrunc,fsync status=none; echo "next boot: U-Boot (Fedora)";;
-  clear) head -c 32 /dev/zero | dd of=$M bs=32 count=1 conv=notrunc,fsync status=none; echo "next boot: Android";;
+  set)   write32 boot-recovery; echo "next boot: U-Boot (Fedora)";;
+  clear) write32 ""; echo "next boot: Android";;
   *) echo "usage: ishtar-bcb set|clear|show" >&2; exit 2;;
 esac

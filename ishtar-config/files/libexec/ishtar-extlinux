@@ -9,7 +9,8 @@ uboot-menu.env (`env import -t`) and shows it with `bootmenu` (volume keys + pow
 pxe_label_override=ishtar-N and runs ${ishtar_extlinux}; then fastboot, reset (Android), power off.
 
 BOOT defaults to /boot. Paths in the entries are relative to BOOT (the /boot partition's root), as U-Boot needs them.
-Order as systemd-boot: sort-key, then version, newest first; the newest entry is the default. Keys mapped:
+Order as systemd-boot: sort-key (entries without one last), then version, newest first; the newest entry is the
+default. Entries without linux or devicetree are skipped (U-Boot would use its own DT). Keys mapped:
 title+version -> menu label, linux -> linux, initrd -> initrd (first one; dracut makes one), devicetree -> fdt,
 options -> append. Entries without linux are skipped. The file is replaced atomically; with no usable entry the old
 file is kept (a box that boots stays bootable).
@@ -67,6 +68,10 @@ for name in sorted(os.listdir(edir)) if os.path.isdir(edir) else []:
     if not e.get("linux"):
         print(f"ishtar-extlinux: {name}: no linux line, skipped", file=sys.stderr)
         continue
+    if not e.get("devicetree"):
+        # U-Boot would boot it with its own control DT: not a kernel for this phone
+        print(f"ishtar-extlinux: {name}: no devicetree line, skipped", file=sys.stderr)
+        continue
     e["file"] = name
     entries.append(e)
 
@@ -74,9 +79,10 @@ if not entries:
     print("ishtar-extlinux: no boot entries, extlinux.conf left as it is", file=sys.stderr)
     sys.exit(0)
 
-# systemd-boot order: sort-key ascending, then version descending (newest first)
+# systemd-boot order: entries with a sort-key first (ascending), entries without one after them; then version
+# descending (newest first)
 entries.sort(key=lambda e: natkey(e.get("version", e["file"])), reverse=True)
-entries.sort(key=lambda e: e.get("sort-key", ""))
+entries.sort(key=lambda e: ("sort-key" not in e, e.get("sort-key", "")))
 
 for i, e in enumerate(entries):
     e["id"] = f"ishtar-{i}"

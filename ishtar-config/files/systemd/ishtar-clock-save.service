@@ -1,0 +1,19 @@
+[Unit]
+Description=Save the synchronized time for the next boot (the PMIC RTC is not usable: it counts from 1970)
+Documentation=man:systemd(1)
+DefaultDependencies=no
+RequiresMountsFor=/var/lib/systemd
+After=time-sync.target
+Conflicts=shutdown.target
+Before=shutdown.target
+
+# PID 1 sets the clock at boot to at least the mtime of /var/lib/systemd/timesync/clock. systemd-timesyncd keeps that
+# file current, chrony does not: touch it while the clock is NTP-synchronized (on start, by the timer, at shutdown).
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c '[ "$$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && mkdir -p /var/lib/systemd/timesync && touch /var/lib/systemd/timesync/clock || :'
+ExecStop=/bin/sh -c '[ "$$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && mkdir -p /var/lib/systemd/timesync && touch /var/lib/systemd/timesync/clock || :'
+
+[Install]
+WantedBy=multi-user.target

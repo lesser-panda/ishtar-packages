@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.9
+Version:        0.4.10
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -51,7 +51,7 @@ install -Dm644 $S/dracut/50-ishtar.conf %{buildroot}%{_prefix}/lib/dracut/dracut
 install -Dm644 $S/sleep/ishtar.conf %{buildroot}%{_prefix}/lib/systemd/sleep.conf.d/ishtar.conf
 install -Dm644 $S/journald/50-ishtar.conf %{buildroot}%{_prefix}/lib/systemd/journald.conf.d/50-ishtar.conf
 install -Dm644 $S/coredump/50-ishtar.conf %{buildroot}%{_prefix}/lib/systemd/coredump.conf.d/50-ishtar.conf
-install -Dm644 -t %{buildroot}%{_unitdir} $S/systemd/*.service
+install -Dm644 -t %{buildroot}%{_unitdir} $S/systemd/*.service $S/systemd/*.timer
 install -Dm644 -t %{buildroot}%{_unitdir}/iio-sensor-proxy.service.d $S/systemd/iio-sensor-proxy.service.d/*.conf
 install -Dm755 -t %{buildroot}%{_libexecdir}/ishtar $S/libexec/*
 install -Dm644 $S/sysusers/ishtar-fastrpc.conf %{buildroot}%{_sysusersdir}/ishtar-fastrpc.conf
@@ -70,17 +70,22 @@ install -Dm644 $S/dnf/ishtar-upgrade-guard.actions %{buildroot}%{_sysconfdir}/dn
 systemd-sysusers %{_sysusersdir}/ishtar-fastrpc.conf >/dev/null 2>&1 || :
 systemd-tmpfiles --create %{_tmpfilesdir}/ishtar.conf >/dev/null 2>&1 || :
 udevadm control --reload >/dev/null 2>&1 || :
-%systemd_post ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service
+%systemd_post ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer
+
+# units added after a first install are not enabled by %%systemd_post on upgrade: apply their preset once
+# (ishtar-bdaddr: 0.4.6, ishtar-clock-save: 0.4.10; RPM allows one trigger per package name)
+%triggerun -- ishtar-config < 0.4.10
+systemctl --no-reload preset ishtar-bdaddr.service ishtar-clock-save.service ishtar-clock-save.timer >/dev/null 2>&1 || :
 
 %posttrans
 # boot entries written before this package was installed: rebuild U-Boot's menu from them (nothing else is touched)
 [ -d /boot/loader/entries ] && %{_libexecdir}/ishtar/ishtar-extlinux /boot >/dev/null 2>&1 || :
 
 %preun
-%systemd_preun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service
+%systemd_preun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer
 
 %postun
-%systemd_postun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service
+%systemd_postun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer
 
 %files
 %{_udevrulesdir}/60-ishtar-battery-auth.rules
@@ -99,6 +104,9 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_unitdir}/ishtar-bdaddr.service
 %{_unitdir}/ishtar-battery-auth.service
 %{_unitdir}/ishtar-charge-limit.service
+%{_unitdir}/ishtar-clock-save.service
+%{_unitdir}/ishtar-clock-save-refresh.service
+%{_unitdir}/ishtar-clock-save.timer
 %dir %{_unitdir}/iio-sensor-proxy.service.d
 %{_unitdir}/iio-sensor-proxy.service.d/20-ishtar-ssc.conf
 %{_libexecdir}/ishtar/
@@ -115,6 +123,17 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Sat Dec 05 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.10-1
+- ishtar-bcb: write the 32 bytes in one go from a file (the pipe gave dd a short read: "boot-recovery" over a
+  longer old command left e.g. "boot-recoveryloader", and the command failed with 141); read back and compare;
+  accept only exactly one partition named misc on the internal UFS
+- ishtar-extlinux: entries without a sort-key sort last (as systemd-boot); skip entries without a devicetree
+- ishtar-charge-limit: save the limit atomically and only when it could be read
+- enable ishtar-bdaddr.service (added 0.4.6) and the new units on upgrade (preset once)
+- ishtar-clock-save: the PMIC RTC counts from 1970 (Android keeps the offset), so every boot started at the image's
+  epoch until NTP; keep /var/lib/systemd/timesync/clock current (PID 1 sets the boot clock to its mtime) while the
+  clock is NTP-synchronized: at start, every 15 min and at shutdown
+
 * Sat Dec 05 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.9-1
 - UCM: "DisplayPort monitor" output (MultiMedia6 -> DISPLAY_PORT_RX_0, PCM 5, DP0 Jack); needs the kernel's DP0
   Playback link (ishtar-kernel, E072). Preferred over the speaker while a monitor with audio is connected

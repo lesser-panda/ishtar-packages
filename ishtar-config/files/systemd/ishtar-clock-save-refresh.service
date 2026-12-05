@@ -1,0 +1,7 @@
+[Unit]
+Description=Refresh the saved time for the next boot (see ishtar-clock-save.service)
+RequiresMountsFor=/var/lib/systemd
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '[ "$$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && mkdir -p /var/lib/systemd/timesync && touch /var/lib/systemd/timesync/clock || :'

@@ -1,0 +1,10 @@
+[Unit]
+Description=Save the synchronized time every 15 minutes (ishtar-clock-save.service)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+Unit=ishtar-clock-save-refresh.service
+
+[Install]
+WantedBy=timers.target

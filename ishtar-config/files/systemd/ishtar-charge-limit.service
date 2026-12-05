@@ -9,4 +9,5 @@ Before=shutdown.target
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/bin/sh -c 'f=/var/lib/ishtar/charge-limit; if [ -s $f ]; then cat $f > /sys/class/power_supply/qcom-battmgr-bat/charge_control_end_threshold; fi'
-ExecStop=/bin/sh -c 'cat /sys/class/power_supply/qcom-battmgr-bat/charge_control_end_threshold > /var/lib/ishtar/charge-limit'
+# save atomically and only a value that was really read (battmgr may already be gone at shutdown)
+ExecStop=/bin/sh -c 'f=/var/lib/ishtar/charge-limit; v=$$(cat /sys/class/power_supply/qcom-battmgr-bat/charge_control_end_threshold 2>/dev/null) && [ -n "$$v" ] && printf "%%s\\n" "$$v" > $$f.tmp && mv -f $$f.tmp $$f || :'
