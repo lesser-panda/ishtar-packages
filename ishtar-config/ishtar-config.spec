@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.8
+Version:        0.4.9
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -115,6 +115,10 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Sat Dec 05 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.9-1
+- UCM: "DisplayPort monitor" output (MultiMedia6 -> DISPLAY_PORT_RX_0, PCM 5, DP0 Jack); needs the kernel's DP0
+  Playback link (ishtar-kernel, E072). Preferred over the speaker while a monitor with audio is connected
+
 * Sat Dec 05 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.8-1
 - ishtar-bcb set|clear|show: the ABL boot choice in misc[0:32] ("boot-recovery" = U-Boot in recovery_a); go to
   Android with `ishtar-bcb clear && systemctl reboot` (E068, design as Redmi E020)
