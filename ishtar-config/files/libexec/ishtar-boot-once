@@ -1,0 +1,44 @@
+#!/bin/bash
+# ishtar-boot-once [--entry LABEL] [--add "ARGS"] [--remove "ARGS"] | --cancel | --show
+# Boot an entry once with a changed kernel command line (e.g. to test without a bring-up argument), safely: writes
+# /boot/extlinux/try.conf from an extlinux.conf entry (default ishtar-0, the newest kernel) and sets the boot-once
+# marker in misc (ishtar-bcb try-set). U-Boot clears the marker before it boots try.conf, so if that boot resets or
+# panics the next start is the normal entry again. panic=10 is added unless the line has a panic= already. A boot
+# that hangs without panicking still needs a long press of Power. Reboot yourself afterwards.
+# Needs U-Boot with boot-once support (uboot/ishtar-ufs.env from 2026-12-06); an older U-Boot clears the marker
+# unread and simply boots normally.
+set -euo pipefail
+X=/boot/extlinux; ENTRY=ishtar-0; ADD=""; REMOVE=""
+while [ $# -gt 0 ]; do
+	case $1 in
+		--entry) ENTRY=$2; shift 2;;
+		--add) ADD=$2; shift 2;;
+		--remove) REMOVE=$2; shift 2;;
+		--cancel) /usr/libexec/ishtar/ishtar-bcb try-clear; rm -f $X/try.conf; exit 0;;
+		--show) /usr/libexec/ishtar/ishtar-bcb show; [ -f $X/try.conf ] && cat $X/try.conf; exit 0;;
+		*) sed -n '2,8s/^# \?//p' "$0" >&2; exit 2;;
+	esac
+done
+[ -f $X/extlinux.conf ] || { echo "ishtar-boot-once: no $X/extlinux.conf" >&2; exit 1; }
+# the entry's lines (label .. next label)
+body=$(awk -v l="$ENTRY" '$1=="label" {on = ($2==l)} on' $X/extlinux.conf)
+[ -n "$body" ] || { echo "ishtar-boot-once: no entry $ENTRY in $X/extlinux.conf" >&2; exit 1; }
+args=$(printf '%s\n' "$body" | sed -n 's/^[[:space:]]*append[[:space:]]*//p')
+new=""
+for a in $args; do
+	keep=1; for r in $REMOVE; do [ "$a" = "$r" ] && keep=0; done
+	[ $keep = 1 ] && new="$new $a"
+done
+new="${new# } $ADD"; new=$(echo $new)
+case " $new " in *" root="*) ;; *) echo "ishtar-boot-once: no root= left in \"$new\"" >&2; exit 1;; esac
+case " $new " in *" panic="*) ;; *) new="$new panic=10";; esac
+{
+	echo "# written by ishtar-boot-once $(date -Iseconds): $ENTRY once with a changed command line"
+	echo "default ishtar-try"
+	printf '%s\n' "$body" | sed -e 's/^label .*/label ishtar-try/' -e "s|^\([[:space:]]*\)append .*|\1append $new|" \
+		-e 's/^\([[:space:]]*menu label \)/\1[once] /'
+} > $X/try.conf.new
+mv $X/try.conf.new $X/try.conf; sync
+/usr/libexec/ishtar/ishtar-bcb try-set
+echo "once: $ENTRY with: $new"
+echo "reboot now (systemctl reboot); afterwards the normal entry boots again"

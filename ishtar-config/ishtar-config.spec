@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.14
+Version:        0.4.15
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -133,6 +133,12 @@ fi
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Sun Dec 06 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.15-1
+- ishtar-boot-once: boot an extlinux entry once with a changed kernel command line (/boot/extlinux/try.conf + the
+  boot-once marker in misc); a boot that resets or panics comes back to the normal entry. Needs U-Boot with
+  boot-once support.
+- ishtar-bcb: try-set/try-clear for that marker (misc[32:36]); show prints it; one write helper for both fields.
+
 * Sun Dec 06 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.14-1
 - The kernel command line is packaged: /usr/lib/kernel/cmdline (kernel-install's vendor default; /etc/kernel/cmdline
   still overrides it). ishtar-cmdline-sync carries a changed line into the existing boot entries. An

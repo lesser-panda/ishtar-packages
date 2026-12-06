@@ -1,8 +1,10 @@
 #!/bin/bash
-# ishtar-bcb set|clear|show: the boot choice for ABL (E068, as Redmi E020). misc[0:32] is the bootloader control block
-# command: "boot-recovery" = ABL boots recovery_a (our U-Boot -> Fedora) on every boot; empty = Android.
-# U-Boot sets it itself before starting Linux; use `ishtar-bcb clear && systemctl reboot` to go to Android.
-# Only the first 32 bytes of misc are ever touched; every write is read back and compared.
+# ishtar-bcb set|clear|show|try-set|try-clear: the boot choice for ABL (E068, as Redmi E020). misc[0:32] is the
+# bootloader control block command: "boot-recovery" = ABL boots recovery_a (our U-Boot -> Fedora) on every boot;
+# empty = Android. U-Boot sets it itself before starting Linux; `ishtar-bcb clear && systemctl reboot` goes to Android.
+# try-set/try-clear: the boot-once marker "ITRY" at misc[32:36] (BCB status field, never read by bootloaders); U-Boot
+# clears it and boots /extlinux/try.conf once (use ishtar-boot-once, which writes that file first).
+# Only misc[0:32] and misc[32:36] are ever touched; every write is read back and compared.
 set -euo pipefail
 
 # exactly one partition named "misc", and it must be on the internal UFS (not a USB disk with the same label)
@@ -20,22 +22,25 @@ done
 
 show() { dd if="$M" bs=32 count=1 status=none | tr -d '\0'; echo; }
 
-# write32 TEXT: misc[0:32] = TEXT padded with NULs, then read back and compare
-write32() {
+# writeb OFFSET LEN TEXT: misc[OFFSET:OFFSET+LEN] = TEXT padded with NULs, then read back and compare
+writeb() {
 	local t
 	t=$(mktemp)
 	trap 'rm -f "$t"' RETURN
-	printf '%s' "$1" > "$t"
-	truncate -s 32 "$t"
-	dd if="$t" of="$M" bs=32 count=1 conv=notrunc,fsync status=none
+	printf '%s' "$3" > "$t"
+	truncate -s "$2" "$t"
+	dd if="$t" of="$M" bs="$2" seek="$1" count=1 oflag=seek_bytes conv=notrunc,fsync status=none
 	# read back past the page cache (O_DIRECT needs a whole logical block)
-	cmp -s -n 32 "$t" <(dd if="$M" bs="$(blockdev --getss "$M")" count=1 iflag=direct status=none) ||
-		{ echo "ishtar-bcb: read-back of misc[0:32] differs, misc now holds \"$(show)\"" >&2; return 1; }
+	cmp -s -n "$2" "$t" <(dd if="$M" bs="$(blockdev --getss "$M")" count=1 iflag=direct status=none | tail -c +$(( $1 + 1 ))) ||
+		{ echo "ishtar-bcb: read-back of misc[$1:$(( $1 + $2 ))] differs, misc[0:32] now holds \"$(show)\"" >&2; return 1; }
 }
+marker() { dd if="$M" bs=4 skip=32 count=1 iflag=skip_bytes status=none | tr -d '\0'; }
 
 case "${1:-show}" in
-  show)  printf 'misc[0:32] = "%s"\n' "$(show)";;
-  set)   write32 boot-recovery; echo "next boot: U-Boot (Fedora)";;
-  clear) write32 ""; echo "next boot: Android";;
-  *) echo "usage: ishtar-bcb set|clear|show" >&2; exit 2;;
+  show)  printf 'misc[0:32] = "%s"\nmisc[32:36] = "%s" (boot-once marker)\n' "$(show)" "$(marker)";;
+  set)   writeb 0 32 boot-recovery; echo "next boot: U-Boot (Fedora)";;
+  clear) writeb 0 32 ""; echo "next boot: Android";;
+  try-set)   writeb 32 4 ITRY; echo "next U-Boot start: /extlinux/try.conf once";;
+  try-clear) writeb 32 4 ""; echo "boot-once marker cleared";;
+  *) echo "usage: ishtar-bcb set|clear|show|try-set|try-clear" >&2; exit 2;;
 esac
