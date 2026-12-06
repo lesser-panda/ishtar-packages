@@ -65,7 +65,7 @@ rpm -q iio-sensor-proxy-ssc libssc >/dev/null
 # is reported at once)
 for try in 1 2 3 4 5 6; do
   out=$(dnf -y install hexagonrpc 2>&1) && break
-  echo "$out" | grep -q -E 'Cannot download|All mirrors were tried|Status code: 404' && [ $try -lt 6 ] || { echo "FAIL normal install blocked"; echo "$out" | tail -8; exit 1; }
+  grep -q -E 'Cannot download|All mirrors were tried|Status code: 404' <<<"$out" && [ $try -lt 6 ] || { echo "FAIL normal install blocked"; echo "$out" | tail -8; exit 1; }
   echo "  download error (Pages not updated yet?), retry $try"; dnf clean all >/dev/null; sleep 30
 done
 echo "ok   normal install (hexagonrpc) passes"

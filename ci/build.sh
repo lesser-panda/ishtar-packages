@@ -44,8 +44,8 @@ for PKG in "$@"; do
       cp "$TOP/$PKG"/*.patch "$B/SOURCES/" 2>/dev/null || true
       SPEC=$TOP/$PKG/$PKG.spec ;;
   esac
-  first=$(rpmspec -q "${DEF[@]}" --qf '%{name}-%{version}-%{release}.%{arch}\n' "$SPEC" 2>/dev/null | head -1)
-  first=${first%.noarch}; arch=$(rpmspec -q "${DEF[@]}" --qf '%{arch}\n' "$SPEC" 2>/dev/null | head -1)
+  first=$(rpmspec -q "${DEF[@]}" --qf '%{name}-%{version}-%{release}.%{arch}\n' "$SPEC" 2>/dev/null | sed -n 1p)
+  first=${first%.noarch}; arch=$(rpmspec -q "${DEF[@]}" --qf '%{arch}\n' "$SPEC" 2>/dev/null | sed -n 1p)
   if published "$first.$arch"; then
     echo "$first.$arch already published, skipping build"
     # later packages may build against it: install the published one
