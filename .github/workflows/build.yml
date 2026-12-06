@@ -13,6 +13,11 @@ on:
   schedule:
     - cron: "17 3 * * *"
 
+# one run at a time: two runs would build the same packages and race to push the Pages tree; a newer run waits
+concurrency:
+  group: build-and-publish
+  cancel-in-progress: false
+
 env:
   SITE: https://lesser-panda.github.io/ishtar-packages
   FORCE: ${{ inputs.force && '1' || '0' }}
