@@ -19,8 +19,9 @@ mkosi-chroot systemctl enable docker.socket
 mkosi-chroot sed -i 's|^SHELL=.*|SHELL=/bin/zsh|' /etc/default/useradd
 cp "$BUILDROOT"/usr/share/ishtar-shell/zshrc "$BUILDROOT"/etc/skel/.zshrc
 
-# Tailscale's daemon (idle until the user runs `tailscale up`)
-mkosi-chroot systemctl enable tailscaled.service
+# NOTE: mkosi applies presets after this script and undoes any enable a preset does not cover; services the image
+# enables beyond Fedora's presets are listed in mkosi.extra/etc/systemd/system-preset/50-ishtar-image.preset
+# (tailscaled). The enables above survive because Fedora's presets enable the same units.
 
 # Flathub for apps (user decision): static remote in mkosi.extra/etc/flatpak/remotes.d (no network at build time;
 # key identical to Fedora's signed fedora-flathub-remote, without its Filter=)
