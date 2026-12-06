@@ -8,7 +8,7 @@
 %global omz_sha256  604404f7e2f9255350bc19da4e850b268a0581110ba34f8863ec1923d24ea051
 
 Name:           ishtar-shell
-Version:        1.0
+Version:        1.1
 Release:        1%{?dist}
 Summary:        zsh, oh-my-zsh and Starship defaults of the ishtar image
 # oh-my-zsh: MIT; our files: GPL-2.0-only (as the rest of ishtar-packages)
@@ -55,5 +55,8 @@ install -Dm644 $S/konsolerc %{buildroot}%{_sysconfdir}/skel/.config/konsolerc
 %config(noreplace) %{_sysconfdir}/skel/.config/konsolerc
 
 %changelog
+* Sun Dec 06 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 1.1-1
+- Prompt: exit-status symbol from the Nerd Font (U+F00D); U+2718 is not in it and showed as a box.
+
 * Sun Dec 06 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 1.0-1
 - oh-my-zsh 2dee1cb (2026-12-04), Starship powerline prompt, Konsole profile with JetBrains Mono Nerd Font.

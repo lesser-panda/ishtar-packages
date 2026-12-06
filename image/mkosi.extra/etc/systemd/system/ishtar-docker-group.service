@@ -1,0 +1,13 @@
+[Unit]
+Description=Give administrators (wheel) the docker group
+Documentation=https://github.com/lesser-panda/ishtar-packages/tree/main/image
+# plasma-setup creates the user through AccountsService, which passes its own group list (wheel), so useradd's
+# GROUPS default never applies. Admins already have passwordless sudo: docker adds no privilege.
+ConditionPathExists=/usr/bin/docker
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'getent group docker >/dev/null || exit 0; for u in $$(getent group wheel | cut -d: -f4 | tr , " "); do id -nG "$$u" | grep -qw docker || usermod -aG docker "$$u"; done'
+
+[Install]
+WantedBy=multi-user.target

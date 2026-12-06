@@ -2,3 +2,5 @@
 # any enable link a preset does not cover (a `systemctl enable` in the postinst is undone), so enables go here.
 # tailscaled: idle until the user runs `tailscale up`.
 enable tailscaled.service
+enable ishtar-docker-group.service
+enable ishtar-docker-group.path

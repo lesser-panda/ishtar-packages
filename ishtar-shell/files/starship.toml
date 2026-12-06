@@ -67,7 +67,7 @@ format = "[  $duration ]($style)"
 
 [status]
 disabled = false
-symbol = "✘"
+symbol = ""  # nf-fa-times; U+2718 is not in the Nerd Font
 style = "bg:#4c566a fg:#bf616a bold"
 format = "[ $symbol $status ]($style)"
 
