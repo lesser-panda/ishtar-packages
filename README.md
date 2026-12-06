@@ -62,7 +62,7 @@ Secret needed: `RPM_SIGNING_KEY` (armoured private key, no passphrase).
 
 `image/` is the mkosi recipe of the installable Fedora system (Plasma, this repository's packages, Fedora's
 `kernel-install` + dracut writing `/boot` the same way later kernel updates do). `image/build.sh [OUT]` builds it
-unprivileged into `OUT/image/ishtar-fedora.tar` (default `image/out`); the installer unpacks that tar onto the
+unprivileged into `OUT/image/ishtar-fedora.tar` (default `out/` at the repository root); the installer unpacks that tar onto the
 phone. The script sets up mkosi v26 in `OUT/venv-mkosi` with one local patch
 (`image/mkosi-v26-no-sandbox-xattrs.patch`: on SELinux hosts an unprivileged build cannot copy the tools tree's
 labelled crypto-policies into its sandbox). An x86_64 host needs the qemu-aarch64 binfmt

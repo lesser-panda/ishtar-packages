@@ -1,14 +1,17 @@
 #!/bin/bash
-# build.sh [--setup-only] [OUT]: build the installable Fedora image, OUT/image/ishtar-fedora.tar (default OUT: ./out
-# next to this recipe). Unprivileged; on an x86_64 host the aarch64 scriptlets run through qemu-user binfmt.
+# build.sh [--setup-only] [OUT]: build the installable Fedora image, OUT/image/ishtar-fedora.tar (default OUT: out/
+# at the repository root). Unprivileged; on an x86_64 host the aarch64 scriptlets run through qemu-user binfmt.
 # mkosi: v26 (pinned commit) in OUT/venv-mkosi with one local patch, mkosi-v26-no-sandbox-xattrs.patch: mkosi copies
 # the tools tree's crypto-policies into its sandbox with xattrs, and an unprivileged build cannot recreate their SELinux
 # labels (EPERM on SELinux hosts). The venv is created on first use; caches go to OUT/mkosi-cache + OUT/mkosi-work.
 # Needs: python3, git, patch, network; on x86_64 the qemu-aarch64 binfmt (Fedora: qemu-user-static-aarch64).
 set -euo pipefail
-cd "$(dirname "$0")"
 SETUP_ONLY=0; [ "${1:-}" = --setup-only ] && { SETUP_ONLY=1; shift; }
-OUT=$(realpath -m "${1:-out}")
+# OUT relative to the caller's directory; default: out/ at the repository root (mkosi refuses a workspace inside
+# its source directory, image/)
+OUT=$(realpath -m "${1:-$(dirname "$0")/../out}")
+cd "$(dirname "$0")"
+case $OUT/ in "$PWD"/*) echo "build.sh: OUT must not be inside $PWD (mkosi source directory)" >&2; exit 1;; esac
 MKOSI_COMMIT=84af20892b61c8e177e391f997ded8b4cb5514f2 # tag v26
 V=$OUT/venv-mkosi
 PATCH=$PWD/mkosi-v26-no-sandbox-xattrs.patch
