@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.17
+Version:        0.4.18
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -107,6 +107,7 @@ fi
 %{_udevrulesdir}/60-ishtar-charge-limit.rules
 %{_udevrulesdir}/81-ishtar-ssc.rules
 %{_udevrulesdir}/60-ishtar-pcie-wake.rules
+%{_udevrulesdir}/60-ishtar-usb-wake.rules
 %dir %{_prefix}/lib/systemd/sleep.conf.d
 %{_prefix}/lib/systemd/sleep.conf.d/ishtar.conf
 %{_prefix}/lib/dracut/dracut.conf.d/50-ishtar.conf
@@ -150,6 +151,10 @@ fi
 %config(noreplace) %{_sysconfdir}/xdg/fcitx5/conf/cloudpinyin.conf
 
 %changelog
+* Sun Dec 06 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.18-1
+- 60-ishtar-usb-wake.rules: the xHCI controller and USB hubs allow wakeup, so a keyboard or mouse on a USB-C dock
+  wakes the phone (with kernel-ishtar 0e834df+, whose DT marks the controller as a wakeup source; E083).
+
 * Sun Dec 06 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.17-1
 - Chinese: touch keyboard defaults to English + Simplified Chinese Pinyin (/etc/xdg/plasmakeyboardrc); fcitx5
   defaults (US keyboard + Pinyin with Google cloud suggestions) for when it is chosen as KWin's input method.

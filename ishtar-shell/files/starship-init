@@ -1,0 +1,7 @@
+# sourced by the ishtar ~/.zshrc and, for bash, by /etc/profile.d/ishtar-starship.sh
+[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml" ] || export STARSHIP_CONFIG=/usr/share/ishtar-shell/starship.toml
+if [ -n "${ZSH_VERSION:-}" ]; then
+	eval "$(starship init zsh)"
+elif [ -n "${BASH_VERSION:-}" ]; then
+	eval "$(starship init bash)"
+fi

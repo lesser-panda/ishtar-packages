@@ -1,0 +1,10 @@
+# VSCodium (not in Fedora), the vendor repository as its README gives it; key 1302DE60231889FE1EBACADC54678CF75A278D9C
+# (Pavlo Rudyi), shipped in the image instead of fetched at install time.
+[gitlab.com_paulcarroty_vscodium_repo]
+name=VSCodium
+baseurl=https://paulcarroty.gitlab.io/vscodium-deb-rpm-repo/rpms/
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-vscodium
+metadata_expire=1h

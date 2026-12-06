@@ -16,6 +16,9 @@ dnf repository on GitHub Pages: <https://lesser-panda.github.io/ishtar-packages/
 | `hexagonrpc` | FastRPC file server for the ADSP sensors | [linux-msm/hexagonrpc](https://github.com/linux-msm/hexagonrpc) + one patch |
 | `libssc` | Qualcomm Sensor Core client library | [libssc](https://libssc.dylanvanassche.be) 0.4.4 + one patch |
 | `iio-sensor-proxy-ssc` | Fedora's iio-sensor-proxy, rebuilt with SSC support; replaces `iio-sensor-proxy` | Fedora's current source package, see `iio-sensor-proxy-ssc/derive-spec.sh` |
+| `ishtar-shell` | shell defaults of the image: oh-my-zsh system-wide (pinned commit, no self-update), the Starship prompt configuration (powerline bands), a Konsole profile with JetBrains Mono Nerd Font, the same prompt for bash (root) | [oh-my-zsh](https://github.com/ohmyzsh/ohmyzsh) + this repository |
+| `starship` | the Starship prompt (not in Fedora): upstream's aarch64 release binary, pinned by version and sha256 | [starship](https://github.com/starship/starship) releases |
+| `jetbrains-mono-nerd-fonts` | JetBrains Mono Nerd Font Mono, the terminal font for the prompt's glyphs (OFL), pinned by version and sha256 | [nerd-fonts](https://github.com/ryanoasis/nerd-fonts) releases |
 
 ## Using the repository
 
@@ -67,6 +70,10 @@ phone. The script sets up mkosi v26 in `OUT/venv-mkosi` with one local patch
 (`image/mkosi-v26-no-sandbox-xattrs.patch`: on SELinux hosts an unprivileged build cannot copy the tools tree's
 labelled crypto-policies into its sandbox). An x86_64 host needs the qemu-aarch64 binfmt
 (`qemu-user-static-aarch64`). Wi-Fi, SSH keys and the phone's own data are not in the image: the installer adds them.
+
+Besides Fedora and this repository, the image uses one vendor repository: VSCodium
+(`image/mkosi.sandbox/etc/yum.repos.d/vscodium.repo`, key shipped next to it). Tailscale and FEX (with Fedora's x86
+root filesystem) come from Fedora.
 
 ## Not included
 

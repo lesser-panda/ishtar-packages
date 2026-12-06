@@ -32,6 +32,9 @@ for PKG in "$@"; do
     ishtar-audio-topology)
       cp "$TOP/$PKG"/ishtar-tplg-edit.py "$TOP/$PKG"/LICENCE.linaro "$B/SOURCES/"
       SPEC=$TOP/$PKG/$PKG.spec ;;
+    ishtar-shell)
+      rm -rf "$B/SOURCES/ishtar-shell-files"; cp -r "$TOP/ishtar-shell/files" "$B/SOURCES/ishtar-shell-files"
+      SPEC=$TOP/ishtar-shell/ishtar-shell.spec ;;
     ishtar-config)
       cp -r "$TOP/ishtar-config/files" "$B/SOURCES/"
       SPEC=$TOP/ishtar-config/ishtar-config.spec ;;

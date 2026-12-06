@@ -1,0 +1,76 @@
+# ishtar default prompt (Starship, from ishtar-shell). Your own ~/.config/starship.toml replaces this file:
+#   cp /usr/share/ishtar-shell/starship.toml ~/.config/starship.toml   (then edit; docs: https://starship.rs/config/)
+# Powerline bands: user@host, directory, git, Python venv / conda env, last command's duration and exit status.
+# Needs a Nerd Font in the terminal (Konsole profile "Ishtar": JetBrainsMono Nerd Font Mono).
+"$schema" = 'https://starship.rs/config-schema.json'
+add_newline = true
+format = """
+[](fg:#3b4252)\
+$username$hostname\
+[](fg:#3b4252 bg:#5e81ac)\
+$directory\
+[](fg:#5e81ac bg:#a3be8c)\
+$git_branch$git_status\
+[](fg:#a3be8c bg:#b48ead)\
+$python$conda\
+[](fg:#b48ead bg:#4c566a)\
+$cmd_duration$status\
+[ ](fg:#4c566a)\
+$line_break$character"""
+
+[username]
+show_always = true
+style_user = "bg:#3b4252 fg:#eceff4"
+style_root = "bg:#3b4252 fg:#bf616a bold"
+format = "[ $user]($style)"
+
+[hostname]
+ssh_only = false
+style = "bg:#3b4252 fg:#eceff4"
+format = "[@$hostname ]($style)"
+
+[directory]
+style = "bg:#5e81ac fg:#eceff4 bold"
+format = "[ $path ]($style)[$read_only]($read_only_style)"
+read_only_style = "bg:#5e81ac fg:#bf616a"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[git_branch]
+symbol = ""
+style = "bg:#a3be8c fg:#2e3440"
+format = "[ $symbol $branch ]($style)"
+
+[git_status]
+style = "bg:#a3be8c fg:#2e3440"
+format = "[($all_status$ahead_behind )]($style)"
+
+# only an active virtualenv, not every directory with Python files
+[python]
+detect_extensions = []
+detect_files = []
+detect_folders = []
+symbol = ""
+style = "bg:#b48ead fg:#2e3440"
+format = "[( $symbol $virtualenv )]($style)"
+
+[conda]
+ignore_base = true
+symbol = "󰡰"
+style = "bg:#b48ead fg:#2e3440"
+format = "[ $symbol $environment ]($style)"
+
+[cmd_duration]
+min_time = 2000
+style = "bg:#4c566a fg:#ebcb8b"
+format = "[  $duration ]($style)"
+
+[status]
+disabled = false
+symbol = "✘"
+style = "bg:#4c566a fg:#bf616a bold"
+format = "[ $symbol $status ]($style)"
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"

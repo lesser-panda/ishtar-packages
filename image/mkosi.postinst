@@ -14,8 +14,13 @@ mkosi-chroot systemctl enable sshd.service NetworkManager.service bluetooth.serv
 # containers: the docker group for the user OOBE creates (Redmi choice); dockerd starts on demand
 mkosi-chroot systemctl enable docker.socket
 
-# new users get zsh (oh-my-zsh/Starship defaults in /etc/skel come in a later image step)
+# new users get zsh with the ishtar defaults (oh-my-zsh, Starship): ishtar-shell's zshrc replaces zsh's plain
+# /etc/skel/.zshrc (a %config file of the zsh package: an update of zsh leaves ours in place, as .rpmnew)
 mkosi-chroot sed -i 's|^SHELL=.*|SHELL=/bin/zsh|' /etc/default/useradd
+cp "$BUILDROOT"/usr/share/ishtar-shell/zshrc "$BUILDROOT"/etc/skel/.zshrc
+
+# Tailscale's daemon (idle until the user runs `tailscale up`)
+mkosi-chroot systemctl enable tailscaled.service
 
 # Flathub for apps (user decision): static remote in mkosi.extra/etc/flatpak/remotes.d (no network at build time;
 # key identical to Fedora's signed fedora-flathub-remote, without its Filter=)
