@@ -16,8 +16,9 @@ if [ -n "$SITE" ] && curl -sfI "$SITE/fedora/$REL/aarch64/repodata/repomd.xml" >
     "$SITE" "$REL" "$TOP" > /etc/yum.repos.d/ishtar.repo
 fi
 
-published() {   # published <nevra.arch> : true if already in the repo for this release
-  [ -n "$SITE" ] && [ "${FORCE:-0}" != 1 ] && curl -sfI "$SITE/fedora/$REL/aarch64/$1.rpm" >/dev/null
+published() {   # published <name-version-release.arch> : true if already in the repo for this release
+  local f=${1//^/%5E}   # snapshot versions (hexagonrpc 0.4.0^2025...) are URL-encoded on Pages
+  [ -n "$SITE" ] && [ "${FORCE:-0}" != 1 ] && curl -sfI "$SITE/fedora/$REL/aarch64/$f.rpm" >/dev/null
 }
 
 for PKG in "$@"; do
@@ -47,8 +48,11 @@ for PKG in "$@"; do
       cp "$TOP/$PKG"/*.patch "$B/SOURCES/" 2>/dev/null || true
       SPEC=$TOP/$PKG/$PKG.spec ;;
   esac
-  first=$(rpmspec -q "${DEF[@]}" --qf '%{name}-%{version}-%{release}.%{arch}\n' "$SPEC" 2>/dev/null | sed -n 1p)
-  first=${first%.noarch}; arch=$(rpmspec -q "${DEF[@]}" --qf '%{arch}\n' "$SPEC" 2>/dev/null | sed -n 1p)
+  # (until 2026-12-06 the arch was in here twice for aarch64 packages, so they were never found and every run
+  # republished the kernel, libssc, hexagonrpc, ... under an unchanged version: dnf then saw two different packages
+  # with one NEVRA and an explicit `dnf upgrade kernel-ishtar` failed)
+  first=$(rpmspec -q "${DEF[@]}" --qf '%{name}-%{version}-%{release}\n' "$SPEC" 2>/dev/null | sed -n 1p)
+  arch=$(rpmspec -q "${DEF[@]}" --qf '%{arch}\n' "$SPEC" 2>/dev/null | sed -n 1p)
   if published "$first.$arch"; then
     echo "$first.$arch already published, skipping build"
     # later packages may build against it: install the published one

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: "Rebuild even if the version is already published"
+        description: "Build even if the version is already published (a published version is never replaced: test builds only)"
         type: boolean
         default: false
   # Fedora updates to iio-sensor-proxy and new ishtar-kernel commits are picked up daily; unchanged versions are skipped

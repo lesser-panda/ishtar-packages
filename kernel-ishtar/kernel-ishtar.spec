@@ -12,6 +12,8 @@
 
 Name:           kernel-ishtar
 Version:        7.4.0
+# one version per ishtar-kernel commit; CI skips a version that is already published and never replaces one. A change
+# to this spec alone therefore needs a new ishtar-kernel commit (or a release suffix here) to reach phones.
 Release:        0.rc5.%{ik_date}git%{ik_short}%{?dist}
 Summary:        Linux kernel for the Xiaomi 13 Ultra (ishtar)
 License:        GPL-2.0-only
