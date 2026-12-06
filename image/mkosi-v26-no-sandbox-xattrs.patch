@@ -1,0 +1,14 @@
+diff --git a/mkosi/__init__.py b/mkosi/__init__.py
+index f4766ae..f176454 100644
+--- a/mkosi/__init__.py
++++ b/mkosi/__init__.py
+@@ -1222,7 +1222,8 @@ def install_sandbox_trees(config: Config, dst: Path) -> None:
+ 
+     if (p := config.tools() / "usr/share/crypto-policies/back-ends/DEFAULT").exists():
+         Path(dst / "etc/crypto-policies").mkdir(exist_ok=True)
+-        copy_tree(p, dst / "etc/crypto-policies/back-ends", sandbox=config.sandbox)
++        # ishtar local patch (2026-12-04): no xattrs, an unprivileged build cannot recreate the host's SELinux labels
++        copy_tree(p, dst / "etc/crypto-policies/back-ends", preserve=False, sandbox=config.sandbox)
+ 
+     if config.sandbox_trees:
+         with complete_step("Copying in sandbox trees…"):
