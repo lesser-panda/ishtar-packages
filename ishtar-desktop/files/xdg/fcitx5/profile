@@ -1,4 +1,4 @@
-# ishtar-config: system default fcitx5 input methods (used when ~/.config/fcitx5/profile does not exist):
+# ishtar-desktop: system default fcitx5 input methods (used when ~/.config/fcitx5/profile does not exist):
 # US keyboard + Pinyin, Ctrl+Space switches. fcitx5 runs only when it is chosen as KWin's input method
 # (System Settings > Keyboard > Virtual Keyboard: Fcitx 5); the default there is the touch keyboard.
 [Groups/0]

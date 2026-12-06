@@ -45,7 +45,7 @@ jobs:
     steps:
       - run: dnf -y -q install git-core
       - uses: actions/checkout@v4
-      - run: ci/build.sh out libssc iio-sensor-proxy-ssc hexagonrpc ishtar-audio-topology ishtar-config starship jetbrains-mono-nerd-fonts ishtar-shell
+      - run: ci/build.sh out libssc iio-sensor-proxy-ssc hexagonrpc ishtar-audio-topology ishtar-config starship jetbrains-mono-nerd-fonts ishtar-desktop
       - run: rpm -E %fedora > out/RELEASE
       - uses: actions/upload-artifact@v4
         with:

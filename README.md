@@ -16,7 +16,7 @@ dnf repository on GitHub Pages: <https://lesser-panda.github.io/ishtar-packages/
 | `hexagonrpc` | FastRPC file server for the ADSP sensors | [linux-msm/hexagonrpc](https://github.com/linux-msm/hexagonrpc) + one patch |
 | `libssc` | Qualcomm Sensor Core client library | [libssc](https://libssc.dylanvanassche.be) 0.4.4 + one patch |
 | `iio-sensor-proxy-ssc` | Fedora's iio-sensor-proxy, rebuilt with SSC support; replaces `iio-sensor-proxy` | Fedora's current source package, see `iio-sensor-proxy-ssc/derive-spec.sh` |
-| `ishtar-shell` | shell defaults of the image: oh-my-zsh system-wide (pinned commit, no self-update), the Starship prompt configuration (powerline bands), a Konsole profile with JetBrains Mono Nerd Font, the same prompt for bash (root) | [oh-my-zsh](https://github.com/ohmyzsh/ohmyzsh) + this repository |
+| `ishtar-desktop` | image defaults that are choices, not hardware support: oh-my-zsh system-wide (pinned commit, no self-update), the Starship prompt (powerline bands), a Konsole profile with JetBrains Mono Nerd Font, the same prompt for bash (root); Chinese input defaults (touch keyboard Pinyin, fcitx5) and `ishtar-misans`; the first-boot wizard laid out for a phone; a 4 GiB swap file; the docker group for administrators | [oh-my-zsh](https://github.com/ohmyzsh/ohmyzsh) + this repository |
 | `starship` | the Starship prompt (not in Fedora): upstream's aarch64 release binary, pinned by version and sha256 | [starship](https://github.com/starship/starship) releases |
 | `jetbrains-mono-nerd-fonts` | JetBrains Mono Nerd Font Mono, the terminal font for the prompt's glyphs (OFL), pinned by version and sha256 | [nerd-fonts](https://github.com/ryanoasis/nerd-fonts) releases |
 

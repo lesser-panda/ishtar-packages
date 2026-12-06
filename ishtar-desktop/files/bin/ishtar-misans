@@ -4,7 +4,7 @@
 # commercial included, but forbids redistributing the font files and modifying them, so no package contains MiSans:
 # this downloads the official archive from Xiaomi (or takes a MiSans.zip downloaded there) and installs its 10 TTF
 # weights unchanged into /usr/local/share/fonts/misans. By installing you accept that licence.
-# ishtar-config's /etc/fonts/conf.d/64-ishtar-misans.conf then uses MiSans for Chinese characters (Latin text keeps
+# ishtar-desktop's /etc/fonts/conf.d/64-ishtar-misans.conf then uses MiSans for Chinese characters (Latin text keeps
 # the default fonts) and gives its weights the standard values. Without MiSans, Chinese uses Noto Sans CJK.
 # ROOT=/path installs into another system root (used by the installer).
 set -euo pipefail

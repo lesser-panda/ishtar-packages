@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.19
+Version:        0.5.0
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -13,7 +13,6 @@ Requires:       qrtr
 Requires:       util-linux-core
 Requires:       kmod
 Requires:       python3
-Requires:       fontconfig
 Requires:       systemd-udev
 # boot integration: kernel-install (systemd-udev) + dracut write BLS entries, 95-ishtar-extlinux.install turns them
 # into /boot/extlinux/{extlinux.conf,uboot-menu.env} for U-Boot (E055)
@@ -22,6 +21,8 @@ Requires:       dracut
 Requires:       ishtar-audio-topology
 # dnf guard (goal_resolved + JSON mode + raise_error)
 Requires:       libdnf5-plugin-actions
+# the image defaults (shell, Chinese input, swap file, ...) moved to ishtar-desktop in 0.5.0: keep them on upgrade
+Recommends:     ishtar-desktop
 BuildRequires:  systemd-rpm-macros
 
 %description
@@ -48,16 +49,13 @@ until it is there.
 %install
 S=%{_sourcedir}/files
 install -Dm644 -t %{buildroot}%{_udevrulesdir} $S/udev/*.rules
-install -Dm644 $S/dracut/50-ishtar.conf %{buildroot}%{_prefix}/lib/dracut/dracut.conf.d/50-ishtar.conf
 install -Dm644 $S/sleep/ishtar.conf %{buildroot}%{_prefix}/lib/systemd/sleep.conf.d/ishtar.conf
-install -Dm644 $S/journald/50-ishtar.conf %{buildroot}%{_prefix}/lib/systemd/journald.conf.d/50-ishtar.conf
-install -Dm644 $S/coredump/50-ishtar.conf %{buildroot}%{_prefix}/lib/systemd/coredump.conf.d/50-ishtar.conf
-install -Dm644 -t %{buildroot}%{_unitdir} $S/systemd/*.service $S/systemd/*.timer $S/systemd/*.swap
+install -Dm644 -t %{buildroot}%{_unitdir} $S/systemd/*.service $S/systemd/*.timer
 install -Dm644 -t %{buildroot}%{_unitdir}/iio-sensor-proxy.service.d $S/systemd/iio-sensor-proxy.service.d/*.conf
-install -Dm755 -t %{buildroot}%{_libexecdir}/ishtar $S/libexec/*
+# named, not libexec/*: a file dropped into the directory must not ship by accident (charger-log did)
+for f in ishtar-adsp ishtar-battery-auth ishtar-bcb ishtar-bdaddr ishtar-boot-once ishtar-cmdline-sync ishtar-extlinux ishtar-upgrade-guard ishtar-wait-ssc; do install -Dm755 $S/libexec/$f %{buildroot}%{_libexecdir}/ishtar/$f; done
 install -Dm644 $S/sysusers/ishtar-fastrpc.conf %{buildroot}%{_sysusersdir}/ishtar-fastrpc.conf
 install -Dm644 $S/tmpfiles/ishtar.conf %{buildroot}%{_tmpfilesdir}/ishtar.conf
-install -Dm644 $S/tmpfiles/ishtar-plasma-setup.conf %{buildroot}%{_tmpfilesdir}/ishtar-plasma-setup.conf
 install -Dm644 $S/preset/80-ishtar.preset %{buildroot}%{_presetdir}/80-ishtar.preset
 mkdir -p %{buildroot}%{_datadir}/alsa
 cp -r $S/ucm2 %{buildroot}%{_datadir}/alsa/
@@ -66,41 +64,25 @@ install -Dm755 $S/kernel-install/95-ishtar-extlinux.install %{buildroot}%{_prefi
 install -Dm644 $S/kernel-install/50-ishtar.conf %{buildroot}%{_prefix}/lib/kernel/install.conf.d/50-ishtar.conf
 install -Dm644 $S/kernel-install/devicetree %{buildroot}%{_prefix}/lib/kernel/devicetree
 install -Dm644 $S/kernel-install/cmdline %{buildroot}%{_prefix}/lib/kernel/cmdline
-install -Dm755 $S/bin/ishtar-misans %{buildroot}%{_bindir}/ishtar-misans
-install -Dm644 $S/fonts/64-ishtar-misans.conf %{buildroot}%{_datadir}/fontconfig/conf.avail/64-ishtar-misans.conf
-mkdir -p %{buildroot}%{_sysconfdir}/fonts/conf.d
-ln -s ../../..%{_datadir}/fontconfig/conf.avail/64-ishtar-misans.conf %{buildroot}%{_sysconfdir}/fonts/conf.d/64-ishtar-misans.conf
-install -Dm644 $S/xdg/plasmakeyboardrc %{buildroot}%{_sysconfdir}/xdg/plasmakeyboardrc
-install -Dm644 -t %{buildroot}%{_sysconfdir}/xdg/fcitx5 $S/xdg/fcitx5/profile
-install -Dm644 -t %{buildroot}%{_sysconfdir}/xdg/fcitx5/conf $S/xdg/fcitx5/conf/*.conf
 install -Dm644 $S/dnf/ishtar-upgrade-guard.actions %{buildroot}%{_sysconfdir}/dnf/libdnf5-plugins/actions.d/ishtar-upgrade-guard.actions
 
 %post
 systemd-sysusers %{_sysusersdir}/ishtar-fastrpc.conf >/dev/null 2>&1 || :
 systemd-tmpfiles --create %{_tmpfilesdir}/ishtar.conf >/dev/null 2>&1 || :
 udevadm control --reload >/dev/null 2>&1 || :
-%systemd_post ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer ishtar-swapfile.service var-swap-swapfile.swap
-
-# units added after a first install are not enabled by %%systemd_post on upgrade: apply their preset once
-# (ishtar-bdaddr: 0.4.6, ishtar-clock-save: 0.4.10, swap file: 0.4.11; RPM allows one trigger per package name)
-%triggerun -- ishtar-config < 0.4.13
-systemctl --no-reload preset ishtar-bdaddr.service ishtar-clock-save.service ishtar-clock-save.timer ishtar-swapfile.service var-swap-swapfile.swap >/dev/null 2>&1 || :
+%systemd_post ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer
 
 %posttrans
-# images before 0.4.14 put the command line into /etc/kernel/cmdline; unchanged, it would hide the packaged default
-if [ "$(cat /etc/kernel/cmdline 2>/dev/null)" = "root=PARTLABEL=ishtar_root rootflags=subvol=root rw clk_ignore_unused pd_ignore_unused arm-smmu.disable_bypass=0 fw_devlink=permissive" ]; then
-  rm -f /etc/kernel/cmdline
-fi
 # boot entries written before this package was installed: rebuild U-Boot's menu from them; then carry a changed
 # command line into the existing entries (ishtar-cmdline-sync leaves entries edited by hand alone)
 [ -d /boot/loader/entries ] && %{_libexecdir}/ishtar/ishtar-extlinux /boot >/dev/null 2>&1 || :
 [ -d /boot/loader/entries ] && %{_libexecdir}/ishtar/ishtar-cmdline-sync || :
 
 %preun
-%systemd_preun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer ishtar-swapfile.service var-swap-swapfile.swap
+%systemd_preun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer
 
 %postun
-%systemd_postun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer ishtar-swapfile.service var-swap-swapfile.swap
+%systemd_postun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer
 
 %files
 %{_udevrulesdir}/60-ishtar-battery-auth.rules
@@ -110,11 +92,6 @@ fi
 %{_udevrulesdir}/60-ishtar-usb-wake.rules
 %dir %{_prefix}/lib/systemd/sleep.conf.d
 %{_prefix}/lib/systemd/sleep.conf.d/ishtar.conf
-%{_prefix}/lib/dracut/dracut.conf.d/50-ishtar.conf
-%dir %{_prefix}/lib/systemd/journald.conf.d
-%{_prefix}/lib/systemd/journald.conf.d/50-ishtar.conf
-%dir %{_prefix}/lib/systemd/coredump.conf.d
-%{_prefix}/lib/systemd/coredump.conf.d/50-ishtar.conf
 %{_unitdir}/hexagonrpcd.service
 %{_unitdir}/ishtar-adsp.service
 %{_unitdir}/ishtar-bdaddr.service
@@ -123,14 +100,11 @@ fi
 %{_unitdir}/ishtar-clock-save.service
 %{_unitdir}/ishtar-clock-save-refresh.service
 %{_unitdir}/ishtar-clock-save.timer
-%{_unitdir}/ishtar-swapfile.service
-%{_unitdir}/var-swap-swapfile.swap
 %dir %{_unitdir}/iio-sensor-proxy.service.d
 %{_unitdir}/iio-sensor-proxy.service.d/20-ishtar-ssc.conf
 %{_libexecdir}/ishtar/
 %{_sysusersdir}/ishtar-fastrpc.conf
 %{_tmpfilesdir}/ishtar.conf
-%{_tmpfilesdir}/ishtar-plasma-setup.conf
 %{_presetdir}/80-ishtar.preset
 %{_datadir}/alsa/ucm2/conf.d/sm8550/Xiaomi-13-Ultra.conf
 %{_datadir}/alsa/ucm2/Xiaomi/
@@ -140,17 +114,15 @@ fi
 %{_prefix}/lib/kernel/install.conf.d/50-ishtar.conf
 %{_prefix}/lib/kernel/devicetree
 %{_prefix}/lib/kernel/cmdline
-%{_bindir}/ishtar-misans
-%{_datadir}/fontconfig/conf.avail/64-ishtar-misans.conf
-%{_sysconfdir}/fonts/conf.d/64-ishtar-misans.conf
-%config(noreplace) %{_sysconfdir}/xdg/plasmakeyboardrc
-%dir %{_sysconfdir}/xdg/fcitx5
-%dir %{_sysconfdir}/xdg/fcitx5/conf
-%config(noreplace) %{_sysconfdir}/xdg/fcitx5/profile
-%config(noreplace) %{_sysconfdir}/xdg/fcitx5/conf/pinyin.conf
-%config(noreplace) %{_sysconfdir}/xdg/fcitx5/conf/cloudpinyin.conf
 
 %changelog
+* Sun Dec 06 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.5.0-1
+- Hardware integration only. Moved to ishtar-desktop: Chinese input defaults, ishtar-misans and its fontconfig rule,
+  the plasma-setup phone layout, the swap file. Removed: the dracut rule for the Wi-Fi firmware (kernel 718929e+
+  builds ath12k as a module), journal and core dump size limits (Fedora's defaults), charger-log (a debug tool,
+  stays in the bring-up tools), iio-sensor-proxy Restart=on-failure (E064 never reproduced; core dumps catch it),
+  the upgrade code for versions before 0.4.14.
+
 * Sun Dec 06 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.19-1
 - 60-ishtar-usb-wake.rules: enable the xHCI controller's wakeup on "bind" too; on "add" its power/wakeup does not
   exist yet, so 0.4.18 left the controller (and with it port wakeup in suspend) disabled.

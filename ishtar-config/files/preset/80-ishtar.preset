@@ -4,5 +4,3 @@ enable hexagonrpcd.service
 enable ishtar-bdaddr.service
 enable ishtar-clock-save.service
 enable ishtar-clock-save.timer
-enable ishtar-swapfile.service
-enable var-swap-swapfile.swap

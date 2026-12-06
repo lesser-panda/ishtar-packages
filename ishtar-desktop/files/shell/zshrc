@@ -1,6 +1,6 @@
-# ~/.zshrc - ishtar defaults (copied from /usr/share/ishtar-shell/zshrc when the account was created). Yours to edit.
+# ~/.zshrc - ishtar defaults (copied from /usr/share/ishtar-desktop/zshrc when the account was created). Yours to edit.
 
-# oh-my-zsh comes with the system (ishtar-shell, updated with the package, not by itself). Your own plugins and
+# oh-my-zsh comes with the system (ishtar-desktop, updated with the package, not by itself). Your own plugins and
 # themes: ~/.config/oh-my-zsh/plugins, ~/.config/oh-my-zsh/themes; add plugin names to the list below.
 export ZSH=/usr/share/oh-my-zsh
 ZSH_CUSTOM=${XDG_CONFIG_HOME:-$HOME/.config}/oh-my-zsh
@@ -14,5 +14,5 @@ source $ZSH/oh-my-zsh.sh
 source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
-# Starship prompt; its default config is /usr/share/ishtar-shell/starship.toml until ~/.config/starship.toml exists
-[[ $TERM != (linux|dumb) ]] && source /usr/share/ishtar-shell/starship-init
+# Starship prompt; its default config is /usr/share/ishtar-desktop/starship.toml until ~/.config/starship.toml exists
+[[ $TERM != (linux|dumb) ]] && source /usr/share/ishtar-desktop/starship-init

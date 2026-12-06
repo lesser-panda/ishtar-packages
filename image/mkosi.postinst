@@ -14,10 +14,10 @@ mkosi-chroot systemctl enable sshd.service NetworkManager.service bluetooth.serv
 # containers: the docker group for the user OOBE creates (Redmi choice); dockerd starts on demand
 mkosi-chroot systemctl enable docker.socket
 
-# new users get zsh with the ishtar defaults (oh-my-zsh, Starship): ishtar-shell's zshrc replaces zsh's plain
+# new users get zsh with the ishtar defaults (oh-my-zsh, Starship): ishtar-desktop's zshrc replaces zsh's plain
 # /etc/skel/.zshrc (a %config file of the zsh package: an update of zsh leaves ours in place, as .rpmnew)
 mkosi-chroot sed -i 's|^SHELL=.*|SHELL=/bin/zsh|' /etc/default/useradd
-cp "$BUILDROOT"/usr/share/ishtar-shell/zshrc "$BUILDROOT"/etc/skel/.zshrc
+cp "$BUILDROOT"/usr/share/ishtar-desktop/zshrc "$BUILDROOT"/etc/skel/.zshrc
 
 # NOTE: mkosi applies presets after this script and undoes any enable a preset does not cover; services the image
 # enables beyond Fedora's presets are listed in mkosi.extra/etc/systemd/system-preset/50-ishtar-image.preset

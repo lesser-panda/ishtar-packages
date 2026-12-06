@@ -5,12 +5,10 @@
 # theirs) and regenerates extlinux.conf. State: /var/lib/ishtar/kernel-cmdline (the line last applied).
 set -euo pipefail
 STATE=/var/lib/ishtar/kernel-cmdline
-# what images before ishtar-config 0.4.14 put into /etc/kernel/cmdline
-LEGACY="root=PARTLABEL=ishtar_root rootflags=subvol=root rw clk_ignore_unused pd_ignore_unused arm-smmu.disable_bypass=0 fw_devlink=permissive"
 norm() { tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//'; }
 if [ -f /etc/kernel/cmdline ]; then new=$(norm < /etc/kernel/cmdline); else new=$(norm < /usr/lib/kernel/cmdline); fi
 case " $new " in *" root="*) ;; *) echo "ishtar-cmdline-sync: no root= in \"$new\", leaving the boot entries alone" >&2; exit 1;; esac
-old=""; [ -f "$STATE" ] && old=$(norm < "$STATE"); old=${old:-$LEGACY}
+old=""; [ -f "$STATE" ] && old=$(norm < "$STATE")
 n=0
 if [ "$new" != "$old" ]; then
 	for e in /boot/loader/entries/*.conf; do

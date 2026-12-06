@@ -1,0 +1,5 @@
+# ishtar-desktop: image defaults that are services
+enable ishtar-swapfile.service
+enable var-swap-swapfile.swap
+enable ishtar-docker-group.path
+enable ishtar-docker-group.service

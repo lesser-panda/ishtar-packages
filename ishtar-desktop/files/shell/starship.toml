@@ -1,5 +1,5 @@
-# ishtar default prompt (Starship, from ishtar-shell). Your own ~/.config/starship.toml replaces this file:
-#   cp /usr/share/ishtar-shell/starship.toml ~/.config/starship.toml   (then edit; docs: https://starship.rs/config/)
+# ishtar default prompt (Starship, from ishtar-desktop). Your own ~/.config/starship.toml replaces this file:
+#   cp /usr/share/ishtar-desktop/starship.toml ~/.config/starship.toml   (then edit; docs: https://starship.rs/config/)
 # Powerline bands: user@host, directory, git, Python venv / conda env, last command's duration and exit status.
 # Needs a Nerd Font in the terminal (Konsole profile "Ishtar": JetBrainsMono Nerd Font Mono).
 "$schema" = 'https://starship.rs/config-schema.json'

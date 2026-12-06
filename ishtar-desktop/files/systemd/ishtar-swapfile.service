@@ -11,7 +11,7 @@ Conflicts=shutdown.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/libexec/ishtar/ishtar-swapfile
+ExecStart=/usr/libexec/ishtar-desktop/ishtar-swapfile
 
 [Install]
 WantedBy=swap.target
