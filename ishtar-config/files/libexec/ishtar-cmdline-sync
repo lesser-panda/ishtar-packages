@@ -1,0 +1,25 @@
+#!/bin/bash
+# ishtar-cmdline-sync: the kernel command line comes from /etc/kernel/cmdline (admin) or /usr/lib/kernel/cmdline
+# (ishtar-config). kernel-install copies it into each boot entry only when a kernel is installed, so after a change
+# this rewrites the options line of the entries that still carry the previous line (entries edited by hand keep
+# theirs) and regenerates extlinux.conf. State: /var/lib/ishtar/kernel-cmdline (the line last applied).
+set -euo pipefail
+STATE=/var/lib/ishtar/kernel-cmdline
+# what images before ishtar-config 0.4.14 put into /etc/kernel/cmdline
+LEGACY="root=PARTLABEL=ishtar_root rootflags=subvol=root rw clk_ignore_unused pd_ignore_unused arm-smmu.disable_bypass=0 fw_devlink=permissive"
+norm() { tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//'; }
+if [ -f /etc/kernel/cmdline ]; then new=$(norm < /etc/kernel/cmdline); else new=$(norm < /usr/lib/kernel/cmdline); fi
+case " $new " in *" root="*) ;; *) echo "ishtar-cmdline-sync: no root= in \"$new\", leaving the boot entries alone" >&2; exit 1;; esac
+old=""; [ -f "$STATE" ] && old=$(norm < "$STATE"); old=${old:-$LEGACY}
+n=0
+if [ "$new" != "$old" ]; then
+	for e in /boot/loader/entries/*.conf; do
+		[ -f "$e" ] || continue
+		[ "$(sed -n 's/^options[[:space:]]*//p' "$e" | norm)" = "$old" ] || continue
+		awk -v o="options    $new" '/^options[[:space:]]/ {print o; next} {print}' "$e" > "$e.ishtar-new"
+		mv "$e.ishtar-new" "$e"; n=$((n + 1))
+	done
+	[ $n -eq 0 ] || /usr/libexec/ishtar/ishtar-extlinux /boot >/dev/null
+	echo "ishtar-cmdline-sync: $n boot entries now use: $new"
+fi
+mkdir -p "${STATE%/*}"; printf '%s\n' "$new" > "$STATE.new"; mv "$STATE.new" "$STATE"

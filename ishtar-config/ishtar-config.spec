@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.13
+Version:        0.4.14
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -64,6 +64,8 @@ mkdir -p %{buildroot}%{_sharedstatedir}/ishtar
 install -Dm755 $S/kernel-install/95-ishtar-extlinux.install %{buildroot}%{_prefix}/lib/kernel/install.d/95-ishtar-extlinux.install
 install -Dm644 $S/kernel-install/50-ishtar.conf %{buildroot}%{_prefix}/lib/kernel/install.conf.d/50-ishtar.conf
 install -Dm644 $S/kernel-install/devicetree %{buildroot}%{_prefix}/lib/kernel/devicetree
+%{_prefix}/lib/kernel/cmdline
+install -Dm644 $S/kernel-install/cmdline %{buildroot}%{_prefix}/lib/kernel/cmdline
 install -Dm644 $S/dnf/ishtar-upgrade-guard.actions %{buildroot}%{_sysconfdir}/dnf/libdnf5-plugins/actions.d/ishtar-upgrade-guard.actions
 
 %post
@@ -78,8 +80,14 @@ udevadm control --reload >/dev/null 2>&1 || :
 systemctl --no-reload preset ishtar-bdaddr.service ishtar-clock-save.service ishtar-clock-save.timer ishtar-swapfile.service var-swap-swapfile.swap >/dev/null 2>&1 || :
 
 %posttrans
-# boot entries written before this package was installed: rebuild U-Boot's menu from them (nothing else is touched)
+# images before 0.4.14 put the command line into /etc/kernel/cmdline; unchanged, it would hide the packaged default
+if [ "$(cat /etc/kernel/cmdline 2>/dev/null)" = "root=PARTLABEL=ishtar_root rootflags=subvol=root rw clk_ignore_unused pd_ignore_unused arm-smmu.disable_bypass=0 fw_devlink=permissive" ]; then
+  rm -f /etc/kernel/cmdline
+fi
+# boot entries written before this package was installed: rebuild U-Boot's menu from them; then carry a changed
+# command line into the existing entries (ishtar-cmdline-sync leaves entries edited by hand alone)
 [ -d /boot/loader/entries ] && %{_libexecdir}/ishtar/ishtar-extlinux /boot >/dev/null 2>&1 || :
+[ -d /boot/loader/entries ] && %{_libexecdir}/ishtar/ishtar-cmdline-sync || :
 
 %preun
 %systemd_preun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer ishtar-swapfile.service var-swap-swapfile.swap
@@ -125,6 +133,11 @@ systemctl --no-reload preset ishtar-bdaddr.service ishtar-clock-save.service ish
 %{_prefix}/lib/kernel/devicetree
 
 %changelog
+* Sun Dec 06 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.14-1
+- The kernel command line is packaged: /usr/lib/kernel/cmdline (kernel-install's vendor default; /etc/kernel/cmdline
+  still overrides it). ishtar-cmdline-sync carries a changed line into the existing boot entries. An
+  /etc/kernel/cmdline identical to what older images shipped is removed.
+
 * Sat Dec 05 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.13-1
 - ishtar-swapfile.service: order after systemd-remount-fs instead of local-fs.target (tmp.mount is ordered after
   swap.target: the cycle made systemd drop tmp.mount, sometimes also the swap job)
