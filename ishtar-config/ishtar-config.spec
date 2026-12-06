@@ -64,7 +64,6 @@ mkdir -p %{buildroot}%{_sharedstatedir}/ishtar
 install -Dm755 $S/kernel-install/95-ishtar-extlinux.install %{buildroot}%{_prefix}/lib/kernel/install.d/95-ishtar-extlinux.install
 install -Dm644 $S/kernel-install/50-ishtar.conf %{buildroot}%{_prefix}/lib/kernel/install.conf.d/50-ishtar.conf
 install -Dm644 $S/kernel-install/devicetree %{buildroot}%{_prefix}/lib/kernel/devicetree
-%{_prefix}/lib/kernel/cmdline
 install -Dm644 $S/kernel-install/cmdline %{buildroot}%{_prefix}/lib/kernel/cmdline
 install -Dm644 $S/dnf/ishtar-upgrade-guard.actions %{buildroot}%{_sysconfdir}/dnf/libdnf5-plugins/actions.d/ishtar-upgrade-guard.actions
 
@@ -131,6 +130,7 @@ fi
 %{_prefix}/lib/kernel/install.d/95-ishtar-extlinux.install
 %{_prefix}/lib/kernel/install.conf.d/50-ishtar.conf
 %{_prefix}/lib/kernel/devicetree
+%{_prefix}/lib/kernel/cmdline
 
 %changelog
 * Sun Dec 06 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.15-1
