@@ -1,1 +1,1 @@
-root=PARTLABEL=ishtar_root rootflags=subvol=root rw clk_ignore_unused pd_ignore_unused arm-smmu.disable_bypass=0 fw_devlink=permissive
+root=PARTLABEL=ishtar_root rootflags=subvol=root rw
