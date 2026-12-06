@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.4.16
+Version:        0.4.17
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -13,6 +13,7 @@ Requires:       qrtr
 Requires:       util-linux-core
 Requires:       kmod
 Requires:       python3
+Requires:       fontconfig
 Requires:       systemd-udev
 # boot integration: kernel-install (systemd-udev) + dracut write BLS entries, 95-ishtar-extlinux.install turns them
 # into /boot/extlinux/{extlinux.conf,uboot-menu.env} for U-Boot (E055)
@@ -65,6 +66,13 @@ install -Dm755 $S/kernel-install/95-ishtar-extlinux.install %{buildroot}%{_prefi
 install -Dm644 $S/kernel-install/50-ishtar.conf %{buildroot}%{_prefix}/lib/kernel/install.conf.d/50-ishtar.conf
 install -Dm644 $S/kernel-install/devicetree %{buildroot}%{_prefix}/lib/kernel/devicetree
 install -Dm644 $S/kernel-install/cmdline %{buildroot}%{_prefix}/lib/kernel/cmdline
+install -Dm755 $S/bin/ishtar-misans %{buildroot}%{_bindir}/ishtar-misans
+install -Dm644 $S/fonts/64-ishtar-misans.conf %{buildroot}%{_datadir}/fontconfig/conf.avail/64-ishtar-misans.conf
+mkdir -p %{buildroot}%{_sysconfdir}/fonts/conf.d
+ln -s ../../..%{_datadir}/fontconfig/conf.avail/64-ishtar-misans.conf %{buildroot}%{_sysconfdir}/fonts/conf.d/64-ishtar-misans.conf
+install -Dm644 $S/xdg/plasmakeyboardrc %{buildroot}%{_sysconfdir}/xdg/plasmakeyboardrc
+install -Dm644 -t %{buildroot}%{_sysconfdir}/xdg/fcitx5 $S/xdg/fcitx5/profile
+install -Dm644 -t %{buildroot}%{_sysconfdir}/xdg/fcitx5/conf $S/xdg/fcitx5/conf/*.conf
 install -Dm644 $S/dnf/ishtar-upgrade-guard.actions %{buildroot}%{_sysconfdir}/dnf/libdnf5-plugins/actions.d/ishtar-upgrade-guard.actions
 
 %post
@@ -131,8 +139,24 @@ fi
 %{_prefix}/lib/kernel/install.conf.d/50-ishtar.conf
 %{_prefix}/lib/kernel/devicetree
 %{_prefix}/lib/kernel/cmdline
+%{_bindir}/ishtar-misans
+%{_datadir}/fontconfig/conf.avail/64-ishtar-misans.conf
+%{_sysconfdir}/fonts/conf.d/64-ishtar-misans.conf
+%config(noreplace) %{_sysconfdir}/xdg/plasmakeyboardrc
+%dir %{_sysconfdir}/xdg/fcitx5
+%dir %{_sysconfdir}/xdg/fcitx5/conf
+%config(noreplace) %{_sysconfdir}/xdg/fcitx5/profile
+%config(noreplace) %{_sysconfdir}/xdg/fcitx5/conf/pinyin.conf
+%config(noreplace) %{_sysconfdir}/xdg/fcitx5/conf/cloudpinyin.conf
 
 %changelog
+* Sun Dec 06 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.17-1
+- Chinese: touch keyboard defaults to English + Simplified Chinese Pinyin (/etc/xdg/plasmakeyboardrc); fcitx5
+  defaults (US keyboard + Pinyin with Google cloud suggestions) for when it is chosen as KWin's input method.
+- ishtar-misans: downloads Xiaomi's MiSans from its official site and installs it unchanged into
+  /usr/local/share/fonts (its licence forbids redistribution, so no package carries it); 64-ishtar-misans.conf uses
+  it for Chinese text and maps its non-standard weight classes to the standard ones.
+
 * Sun Dec 06 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.4.16-1
 - Kernel command line without the bring-up arguments clk_ignore_unused, pd_ignore_unused,
   arm-smmu.disable_bypass=0 and fw_devlink=permissive (E078: 30 test boots without some or all of them, same

@@ -1,0 +1,56 @@
+#!/bin/bash
+# ishtar-misans install [MiSans.zip] | remove | status        (install/remove as root)
+# MiSans, Xiaomi's HyperOS font, for Chinese text. Its licence (https://hyperos.mi.com/font/download/) allows free use,
+# commercial included, but forbids redistributing the font files and modifying them, so no package contains MiSans:
+# this downloads the official archive from Xiaomi (or takes a MiSans.zip downloaded there) and installs its 10 TTF
+# weights unchanged into /usr/local/share/fonts/misans. By installing you accept that licence.
+# ishtar-config's /etc/fonts/conf.d/64-ishtar-misans.conf then uses MiSans for Chinese characters (Latin text keeps
+# the default fonts) and gives its weights the standard values. Without MiSans, Chinese uses Noto Sans CJK.
+# ROOT=/path installs into another system root (used by the installer).
+set -euo pipefail
+URL=https://hyperos.mi.com/font-download/MiSans.zip
+ROOT=${ROOT:-}; DIR=$ROOT/usr/local/share/fonts/misans
+die() { echo "ishtar-misans: $*" >&2; exit 1; }
+cache() { if [ -n "$ROOT" ]; then chroot "$ROOT" fc-cache -f /usr/local/share/fonts/misans >/dev/null 2>&1 || :; else fc-cache -f "$DIR" >/dev/null 2>&1 || :; fi; }
+case ${1:-status} in
+install)
+	[ "$(id -u)" = 0 ] || die "run as root"
+	tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+	zip=${2:-}
+	if [ -z "$zip" ]; then
+		echo "downloading $URL (~230 MB)"
+		curl -fL --retry 3 $([ -t 2 ] && echo --progress-bar || echo -sS) -o "$tmp/MiSans.zip" "$URL" || die "download failed"
+		zip=$tmp/MiSans.zip
+	fi
+	# only MiSans/ttf/*.ttf, no paths from the archive are used
+	n=$(python3 -I - "$zip" "$tmp/ttf" <<'PY'
+import os, sys, zipfile
+z = zipfile.ZipFile(sys.argv[1]); out = sys.argv[2]; os.makedirs(out)
+n = 0
+for name in z.namelist():
+    d, b = os.path.split(name)
+    if d == "MiSans/ttf" and b.startswith("MiSans-") and b.endswith(".ttf"):
+        with z.open(name) as s, open(os.path.join(out, b), "wb") as f:
+            f.write(s.read())
+        n += 1
+print(n)
+PY
+)
+	[ "$n" -ge 10 ] && [ -s "$tmp/ttf/MiSans-Regular.ttf" ] || die "unexpected archive: $n MiSans TTF files (want 10)"
+	fc-scan --format '%{family}\n' "$tmp/ttf/MiSans-Regular.ttf" | grep -q '^MiSans' || die "MiSans-Regular.ttf is not MiSans"
+	rm -rf "$DIR"; install -d -m 0755 "$DIR"; install -m 0644 "$tmp"/ttf/*.ttf "$DIR"/
+	{ echo "MiSans (c) Xiaomi Inc., installed unchanged by ishtar-misans from $URL"
+	  echo "Licence: MiSans Fonts Intellectual Property License Agreement, https://hyperos.mi.com/font/download/"
+	  echo "Archive sha256: $(sha256sum "$zip" | cut -d' ' -f1), installed $(date -I)"; } > "$DIR/README"
+	[ -z "$ROOT" ] && command -v restorecon >/dev/null && restorecon -R "$DIR" || :
+	cache
+	echo "MiSans installed: $n weights in $DIR";;
+remove)
+	[ "$(id -u)" = 0 ] || die "run as root"
+	rm -rf "$DIR"; cache; echo "MiSans removed (Chinese falls back to Noto Sans CJK)";;
+status)
+	if [ -f "$DIR/MiSans-Regular.ttf" ]; then echo "installed: $(ls "$DIR"/*.ttf | wc -l) weights in $DIR"; sed -n 3p "$DIR/README" 2>/dev/null
+	else echo "not installed (ishtar-misans install)"; fi
+	echo "Chinese text uses: $(fc-match 'sans-serif:charset=4e2d' family style)";;
+*) sed -n '2,9s/^# \?//p' "$0" >&2; exit 2;;
+esac

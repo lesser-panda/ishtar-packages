@@ -1,0 +1,5 @@
+# ishtar-config: system default for the touch keyboard (plasma-keyboard): English + Simplified Chinese (Pinyin, Qt
+# Virtual Keyboard's engine = Google's Android Pinyin IME). The globe key switches. Users override this in
+# System Settings > Keyboard > Virtual Keyboard (written to ~/.config/plasmakeyboardrc).
+[General]
+enabledLocales=en_US,zh_CN
