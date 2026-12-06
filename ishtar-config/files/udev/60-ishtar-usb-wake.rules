@@ -2,6 +2,7 @@
 # source (dwc3-qcom then arms the PHY wakeup interrupts); the xHCI device and every hub on the way (root hubs, the
 # dock's hub) must allow wakeup too, which the kernel leaves off. The devices themselves keep the kernel's default
 # (HID keyboards and mice: on). Only present while the phone is USB host (docked); unplugging the dock in suspend
-# may wake the phone, as on a laptop.
-ACTION=="add", SUBSYSTEM=="platform", KERNEL=="xhci-hcd.*", TEST=="power/wakeup", ATTR{power/wakeup}="enabled"
+# may wake the phone, as on a laptop. The xHCI device only gets its power/wakeup switch while its driver binds, so
+# that rule runs on "bind" too ("add" alone finds no switch).
+ACTION=="add|bind", SUBSYSTEM=="platform", KERNEL=="xhci-hcd.*", TEST=="power/wakeup", ATTR{power/wakeup}="enabled"
 ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{bDeviceClass}=="09", TEST=="power/wakeup", ATTR{power/wakeup}="enabled"
