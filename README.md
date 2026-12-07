@@ -39,12 +39,35 @@ Packages are signed with the key in `repo/RPM-GPG-KEY-ishtar`
    end-of-life releases stop being built and their packages stay published, frozen.
 2. `userspace` and `kernel` jobs build in clean Fedora containers of those releases on GitHub's arm64 runners
    (`ci/build.sh`). A package whose exact version is already published is skipped, so the daily run only rebuilds
-   when Fedora updates `iio-sensor-proxy` or ishtar-kernel has a new commit.
-3. `publish` signs the new RPMs, keeps the last three builds of each package, regenerates the metadata
-   (`ci/publish.sh`) and replaces the `gh-pages` branch with a single commit. Source RPMs go to the
+   when Fedora updates `iio-sensor-proxy` or there is a new kernel candidate. Kernels go to the testing repository
+   (see [Kernel updates](#kernel-updates)).
+3. `publish` signs the new RPMs, never replaces a published version (`publish-test` checks these rules first), keeps
+   the last three builds of each package, regenerates the metadata (`ci/publish.sh`) and replaces the `gh-pages`
+   branch with a single commit. Source RPMs go to the
    [sources release](https://github.com/lesser-panda/ishtar-packages/releases/tag/sources). Nothing is pushed when
    nothing changed.
 4. `guard-test` checks the dnf guard (below) with real dnf against the live repository.
+
+## Kernel updates
+
+Kernels reach the main repository only after someone ran them. Every night (and on every push) CI picks **one
+candidate**: the newest Linux tag our patches apply to, plus the newest
+[ishtar-kernel](https://github.com/lesser-panda/ishtar-kernel) commit (`ci/kernel-plan.sh`). Since a candidate always
+contains every change so far, promoting it can never drop a fix.
+
+1. CI builds the candidate into the **testing** repository (`/etc/yum.repos.d/ishtar-testing.repo`, disabled; normal
+   `dnf upgrade` never sees it) and opens a [**Testing kernel** issue](https://github.com/lesser-panda/ishtar-packages/issues?q=label%3Akernel-testing)
+   listing what is new. An older issue still waiting for a verdict is closed as superseded.
+2. On the phone: `sudo ishtar-kernel-test` installs it next to the other kernels, **not as the default**, and arms it
+   for the next boot only. If that boot fails, the start after it is the normal kernel again.
+   `sudo ishtar-kernel-test keep` makes it the default, `remove` uninstalls it, `status` shows where things are.
+3. Label the issue: **`good`** copies that exact build into the main repository (no rebuild; everyone gets it with
+   `dnf upgrade`) and closes the issue. **`bad`** (with a comment) removes it from testing for good and leaves the
+   issue open for a fix; if it brought a new Linux tag, later candidates stay on the previous tag until a newer one
+   is out (`.github/workflows/kernel-review.yml`, `ci/kernel-review.sh`; the verdicts live in `kernel-ishtar/`).
+
+If our patches do not apply to a new tag, a **Patches don't apply** issue is opened for the developer, and
+candidates keep using the series' own base (`config/upstream-base` in ishtar-kernel) until it is rebased.
 
 ## dnf guard
 

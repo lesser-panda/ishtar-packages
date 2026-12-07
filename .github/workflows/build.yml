@@ -34,6 +34,32 @@ jobs:
         run: echo "list=$(python3 -I ci/releases.py)" >> "$GITHUB_OUTPUT"
       - run: echo "building for ${{ steps.r.outputs.list }}"
 
+  # the testing kernel candidate (ci/kernel-plan.sh); a tag our patches do not apply to opens an issue for the developer
+  kernel-plan:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      build: ${{ steps.p.outputs.build }}
+      up_tag: ${{ steps.p.outputs.up_tag }}
+      up_version: ${{ steps.p.outputs.up_version }}
+      up_pre: ${{ steps.p.outputs.up_pre }}
+      ik_commit: ${{ steps.p.outputs.ik_commit }}
+      ik_date: ${{ steps.p.outputs.ik_date }}
+      vr: ${{ steps.p.outputs.vr }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: ci/kernel-plan.sh
+      - name: issue for patches that do not apply
+        if: ${{ steps.p.outputs.conflict != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.p.outputs.conflict }}
+          PATCH: ${{ steps.p.outputs.conflict_patch }}
+        run: ci/kernel-issue.sh conflict
+
   userspace:
     needs: releases
     strategy:
@@ -53,7 +79,8 @@ jobs:
           path: out/
 
   kernel:
-    needs: releases
+    needs: [releases, kernel-plan]
+    if: ${{ needs.kernel-plan.outputs.build == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -65,15 +92,30 @@ jobs:
       - run: dnf -y -q install git-core
       - uses: actions/checkout@v4
       - run: ci/build.sh out kernel-ishtar
-      - run: rpm -E %fedora > out/RELEASE
+        env:
+          CHANNEL: testing
+          IK_COMMIT: ${{ needs.kernel-plan.outputs.ik_commit }}
+          IK_DATE: ${{ needs.kernel-plan.outputs.ik_date }}
+          UP_TAG: ${{ needs.kernel-plan.outputs.up_tag }}
+          UP_VERSION: ${{ needs.kernel-plan.outputs.up_version }}
+          UP_PRE: ${{ needs.kernel-plan.outputs.up_pre }}
+      - run: rpm -E %fedora > out/RELEASE && echo testing > out/CHANNEL
       - uses: actions/upload-artifact@v4
         with:
           name: kernel-${{ matrix.release }}
           path: out/
 
+  # the publisher's rules (testing channel, no replacing, promote/reject) on dummy packages, before the real publish
+  publish-test:
+    runs-on: ubuntu-24.04-arm
+    container: registry.fedoraproject.org/fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/test-publish.sh
+
   publish:
-    needs: [releases, userspace, kernel]
-    if: ${{ !cancelled() && needs.releases.result == 'success' }}
+    needs: [releases, kernel-plan, publish-test, userspace, kernel]
+    if: ${{ !cancelled() && needs.releases.result == 'success' && needs.publish-test.result == 'success' }}
     runs-on: ubuntu-24.04
     # one publisher at a time: each run rewrites gh-pages from the previous state
     concurrency:
@@ -82,6 +124,7 @@ jobs:
     container: registry.fedoraproject.org/fedora:latest
     permissions:
       contents: write
+      issues: write
     steps:
       - run: dnf -y -q install git-core rpm-sign createrepo_c gnupg2 gh
       - uses: actions/checkout@v4
@@ -120,6 +163,15 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -q -m "repo update ${GITHUB_SHA::7}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" gh-pages
+      # one open "Testing kernel" issue: the new candidate's; older unflagged ones are superseded (it contains them)
+      - name: testing kernel issue
+        if: ${{ needs.kernel-plan.outputs.build == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VR: ${{ needs.kernel-plan.outputs.vr }}
+          UP_TAG: ${{ needs.kernel-plan.outputs.up_tag }}
+          IK: ${{ needs.kernel-plan.outputs.ik_commit }}
+        run: ci/kernel-issue.sh candidate
 
   # the dnf guard against the live repo: real dnf5 + actions plugin, guard code from this commit
   guard-test:

@@ -1,0 +1,32 @@
+name: kernel review
+
+# A "good" or "bad" label on a "Testing kernel" issue (ci/kernel-issue.sh) records the verdict in kernel-ishtar/
+# (promoted, held, rejected) and starts "build and publish", which applies it: the build workflow is the only writer of
+# the package repository, so two workflows never race to push gh-pages.
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  review:
+    if: >-
+      (github.event.label.name == 'good' || github.event.label.name == 'bad') &&
+      contains(github.event.issue.labels.*.name, 'kernel-testing') &&
+      github.event.issue.state == 'open' &&
+      github.event.sender.login == github.repository_owner
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: kernel-review
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERDICT: ${{ github.event.label.name }}
+          NUMBER: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.issue.body }}
+        run: ci/kernel-review.sh

@@ -1,0 +1,80 @@
+#!/bin/bash
+# ishtar-kernel-test [try|keep|remove|status] : try the testing kernel without risking the phone.
+#   try (default)  install the newest kernel from the ishtar-testing repository next to the others, NOT as the default,
+#                  and arm it for the next boot only (ishtar-boot-once). If that boot fails, the start after it is the
+#                  normal kernel again.
+#   keep           make the kernels on trial normal kernels: the newest becomes the default.
+#   remove         uninstall the kernels on trial (not the one running).
+#   status         running kernel, default, kernels on trial, newest testing kernel.
+# Then tell GitHub: label the "Testing kernel" issue good or bad (link printed below).
+set -euo pipefail
+LIST=/var/lib/ishtar/testing-kernels
+X=/boot/extlinux
+ISSUES=https://github.com/lesser-panda/ishtar-packages/issues?q=is%3Aissue+is%3Aopen+label%3Akernel-testing
+ARCH=$(uname -m)
+[ "$(id -u)" = 0 ] || { echo "run with sudo" >&2; exit 1; }
+mkdir -p "$(dirname $LIST)"; touch $LIST
+
+trial() { grep -v '^#' $LIST | grep . || true; }
+installed() { rpm -q kernel-ishtar --qf '%{version}-%{release}.%{arch}\n' 2>/dev/null; }
+newest_testing() {
+	dnf -q --refresh --repo=ishtar-testing repoquery --latest-limit=1 --qf '%{version}-%{release}\n' kernel-ishtar \
+		2>/dev/null | tail -1
+}
+entry_of() {   # extlinux label of a kernel release
+	awk -v k="/$1/" '$1=="label" {l=$2} $1=="linux" && index($2, k) {print l}' $X/extlinux.conf | head -1
+}
+unlist() { local k; for k in "$@"; do sed -i "\\#^$k\$#d" $LIST; done; }
+
+case ${1:-try} in
+try)
+	echo "checking the testing repository..."
+	VR=$(newest_testing)
+	[ -n "$VR" ] || { echo "no testing kernel available right now"; exit 0; }
+	K=$VR.$ARCH
+	if installed | grep -qx "$K"; then
+		trial | grep -qx "$K" || { echo "$K is already installed as a normal kernel"; exit 0; }
+		echo "$K is already installed (on trial)"
+	else
+		echo "installing $K (not as the default)"
+		echo "$K" >> $LIST
+		dnf -y --enablerepo=ishtar-testing install "kernel-ishtar-$VR" || { unlist "$K"; exit 1; }
+	fi
+	[ "$(uname -r)" = "$K" ] && { echo "you are running it now. Keep it: sudo ishtar-kernel-test keep"; exit 0; }
+	E=$(entry_of "$K"); [ -n "$E" ] || { echo "no boot entry for $K in $X/extlinux.conf" >&2; exit 1; }
+	/usr/libexec/ishtar/ishtar-boot-once --entry "$E" >/dev/null
+	cat <<EOF
+
+Ready: the next boot (only that one) starts $K.
+If it does not come up, the start after it is your current kernel again (screen dark and no reboot: long-press Power).
+  keep it as default:  sudo ishtar-kernel-test keep
+  uninstall it:        sudo ishtar-kernel-test remove
+Then label the issue good or bad: $ISSUES
+EOF
+	if [ -t 0 ]; then read -r -p "Reboot now? [y/N] " a; [ "$a" = y ] || [ "$a" = Y ] && systemctl reboot; fi
+	;;
+keep)
+	t=$(trial); [ -n "$t" ] || { echo "no kernel on trial"; exit 0; }
+	unlist $t
+	/usr/libexec/ishtar/ishtar-extlinux /boot
+	echo "kept: $t"; echo "default now: $(sed -n 's/^\tmenu label //p' $X/extlinux.conf | head -1)"
+	echo "label the issue good: $ISSUES" ;;
+remove)
+	t=$(trial); [ -n "$t" ] || { echo "no kernel on trial"; exit 0; }
+	for k in $t; do
+		if [ "$(uname -r)" = "$k" ]; then echo "$k is running: reboot into your normal kernel first" >&2; continue; fi
+		if installed | grep -qx "$k"; then dnf -y remove "kernel-ishtar-${k%.$ARCH}"; fi
+		unlist "$k"
+	done
+	grep -q "\[once\]" $X/try.conf 2>/dev/null && /usr/libexec/ishtar/ishtar-boot-once --cancel || true
+	/usr/libexec/ishtar/ishtar-extlinux /boot >/dev/null
+	echo "done; default: $(sed -n 's/^\tmenu label //p' $X/extlinux.conf | head -1)" ;;
+status)
+	echo "running:  $(uname -r)"
+	echo "default:  $(sed -n 's/^\tmenu label //p' $X/extlinux.conf | head -1)"
+	for k in $(trial); do installed | grep -qx "$k" || unlist "$k"; done
+	echo "on trial: $(trial | tr '\n' ' ')"
+	echo "testing:  $(newest_testing || true)"
+	echo "issues:   $ISSUES" ;;
+*) sed -n '2,9s/^# \?//p' "$0"; exit 2 ;;
+esac

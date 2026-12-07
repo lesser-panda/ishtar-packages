@@ -1,0 +1,2 @@
+# upstream tags flagged bad (kernel-review workflow, label "bad" on a candidate with a new tag); skipped until a
+# newer tag. Remove a line when the fault turned out to be ours.

@@ -1,0 +1,10 @@
+# Testing kernels for the Xiaomi 13 Ultra (ishtar): candidates waiting for a verdict on GitHub. Off: normal updates
+# never use it. `sudo ishtar-kernel-test` installs the newest one for a trial boot (README "Kernel updates").
+[ishtar-testing]
+name=Xiaomi 13 Ultra (ishtar) testing kernels - Fedora $releasever - $basearch
+baseurl=https://lesser-panda.github.io/ishtar-packages/testing/fedora/$releasever/$basearch/
+enabled=0
+gpgcheck=1
+gpgkey=https://lesser-panda.github.io/ishtar-packages/RPM-GPG-KEY-ishtar
+metadata_expire=1h
+skip_if_unavailable=1

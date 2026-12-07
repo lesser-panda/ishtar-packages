@@ -14,6 +14,9 @@ default. Entries without linux or devicetree are skipped (U-Boot would use its o
 title+version -> menu label, linux -> linux, initrd -> initrd (first one; dracut makes one), devicetree -> fdt,
 options -> append. Entries without linux are skipped. The file is replaced atomically; with no usable entry the old
 file is kept (a box that boots stays bootable).
+Kernels on trial (versions listed in /var/lib/ishtar/testing-kernels, written by ishtar-kernel-test) come after the
+others, so they are never the default; their menu label says "testing". They are booted with ishtar-boot-once or the
+boot menu until `ishtar-kernel-test keep` removes them from the list.
 Run by 95-ishtar-extlinux.install.
 """
 import os
@@ -23,6 +26,12 @@ import tempfile
 
 boot = sys.argv[1] if len(sys.argv) > 1 else "/boot"
 edir = os.path.join(boot, "loader", "entries")
+TRIAL = "/var/lib/ishtar/testing-kernels"
+try:
+    with open(TRIAL, encoding="utf-8") as f:
+        trial = {line.strip() for line in f if line.strip() and not line.startswith("#")}
+except OSError:
+    trial = set()
 
 
 def natkey(s):
@@ -83,12 +92,15 @@ if not entries:
 # descending (newest first)
 entries.sort(key=lambda e: natkey(e.get("version", e["file"])), reverse=True)
 entries.sort(key=lambda e: ("sort-key" not in e, e.get("sort-key", "")))
+entries.sort(key=lambda e: e.get("version") in trial)   # stable sort: kernels on trial last, never the default
 
 for i, e in enumerate(entries):
     e["id"] = f"ishtar-{i}"
     title = e.get("title", e["file"][:-5])
     if e.get("version") and e["version"] not in title:
         title += f" ({e['version']})"
+    if e.get("version") in trial:
+        title += " [testing]"
     e["label"] = title.replace("=", "-")
 
 out = [

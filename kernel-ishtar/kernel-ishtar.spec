@@ -5,16 +5,21 @@
 %{!?ik_commit:%global ik_commit 0000000000000000000000000000000000000000}
 %{!?ik_date:%global ik_date 19700101000000}
 %global ik_short %(c=%{ik_commit}; echo ${c:0:7})
-%global upstream_tag v7.4-rc5
-%global upstream_dir linux-7.4-rc5
+# upstream version: CI (ci/kernel-plan.sh) passes up_tag/up_version/up_pre for the testing candidate; the defaults are
+# the series' own base. rc: X.Y.0-0.rcN.<date>git<hash>; final: X.Y.0-1.<date>git<hash> (sorts after every rc).
+%{!?up_tag:%global up_tag v7.4-rc5}
+%{!?up_version:%global up_version 7.4.0}
+%{!?up_pre:%global up_pre 0.rc5}
+%global upstream_tag %{up_tag}
+%global upstream_dir linux-%(t=%{up_tag}; echo ${t#v})
 %global krel %{version}-%{release}.%{_target_cpu}
 %global debug_package %{nil}
 
 Name:           kernel-ishtar
-Version:        7.4.0
-# one version per ishtar-kernel commit; CI skips a version that is already published and never replaces one. A change
-# to this spec alone therefore needs a new ishtar-kernel commit (or a release suffix here) to reach phones.
-Release:        0.rc5.%{ik_date}git%{ik_short}%{?dist}
+Version:        %{up_version}
+# one version per (upstream tag, ishtar-kernel commit); CI skips a version that is already published and never replaces
+# one. A change to this spec alone therefore needs a new ishtar-kernel commit (or a release suffix here) to reach phones.
+Release:        %{up_pre}.%{ik_date}git%{ik_short}%{?dist}
 Summary:        Linux kernel for the Xiaomi 13 Ultra (ishtar)
 License:        GPL-2.0-only
 URL:            https://github.com/lesser-panda/ishtar-kernel
@@ -110,5 +115,8 @@ install -Dm644 Module.symvers $M/symvers
 /usr/lib/modules/%{krel}/modules.*
 
 %changelog
+* Mon Dec 07 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com>
+- Upstream version from CI (up_tag, up_version, up_pre): testing candidates follow new upstream tags.
+
 * Thu Dec 03 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 7.4.0-0.rc5
 - Initial package: v7.4-rc5 + ishtar-kernel patches (display, touch, Wi-Fi, BT, audio, charging, sensors)

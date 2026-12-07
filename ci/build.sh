@@ -16,9 +16,10 @@ if [ -n "$SITE" ] && curl -sfI "$SITE/fedora/$REL/aarch64/repodata/repomd.xml" >
     "$SITE" "$REL" "$TOP" > /etc/yum.repos.d/ishtar.repo
 fi
 
+# CHANNEL=testing (kernel candidates): the repo under $SITE/testing/
 published() {   # published <name-version-release.arch> : true if already in the repo for this release
   local f=${1//^/%5E}   # snapshot versions (hexagonrpc 0.4.0^2025...) are URL-encoded on Pages
-  [ -n "$SITE" ] && [ "${FORCE:-0}" != 1 ] && curl -sfI "$SITE/fedora/$REL/aarch64/$f.rpm" >/dev/null
+  [ -n "$SITE" ] && [ "${FORCE:-0}" != 1 ] && curl -sfI "$SITE/${CHANNEL:+$CHANNEL/}fedora/$REL/aarch64/$f.rpm" >/dev/null
 }
 
 for PKG in "$@"; do
@@ -40,9 +41,11 @@ for PKG in "$@"; do
       cp -r "$TOP/ishtar-config/files" "$B/SOURCES/"
       SPEC=$TOP/ishtar-config/ishtar-config.spec ;;
     kernel-ishtar)
-      IK=$(git ls-remote https://github.com/lesser-panda/ishtar-kernel refs/heads/main | cut -f1)
-      IKD=$(curl -sf "https://api.github.com/repos/lesser-panda/ishtar-kernel/commits/$IK" | python3 -c 'import json,sys; import re; print(re.sub(r"\D", "", json.load(sys.stdin)["commit"]["committer"]["date"])[:14])')
-      DEF=(--define "ik_commit $IK" --define "ik_date $IKD")
+      # the candidate from ci/kernel-plan.sh (IK_COMMIT, IK_DATE, UP_TAG, UP_VERSION, UP_PRE); without it: plan here
+      if [ -z "${IK_COMMIT:-}" ]; then eval "$(GITHUB_OUTPUT=/dev/stdout "$TOP/ci/kernel-plan.sh" 2>/dev/null |
+          sed -n 's/^\(ik_commit\|ik_date\|up_tag\|up_version\|up_pre\)=/\U\1\E=/p')"; fi
+      DEF=(--define "ik_commit $IK_COMMIT" --define "ik_date $IK_DATE" --define "up_tag $UP_TAG"
+           --define "up_version $UP_VERSION" --define "up_pre $UP_PRE")
       SPEC=$TOP/kernel-ishtar/kernel-ishtar.spec ;;
     *)
       cp "$TOP/$PKG"/*.patch "$B/SOURCES/" 2>/dev/null || true
