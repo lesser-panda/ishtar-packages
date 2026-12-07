@@ -14,6 +14,18 @@ mkosi-chroot systemctl enable sshd.service NetworkManager.service bluetooth.serv
 # containers: the docker group for the user OOBE creates (Redmi choice); dockerd starts on demand
 mkosi-chroot systemctl enable docker.socket
 
+# Fedora KDE edition identity (E077): mkosi installs basesystem on its own first, which brings
+# fedora-release-identity-basic, and the main transaction cannot replace it (no --allowerasing). Swap it here, then let
+# firewalld's own %posttrans choose again: it links firewalld.conf and its polkit policy by os-release VARIANT_ID
+# (kde -> workstation configuration, zone FedoraWorkstation; desktop policy), only when the links do not exist yet.
+mkosi-chroot dnf -y -q swap fedora-release-identity-basic fedora-release-identity-kde-desktop
+grep -qx 'VARIANT_ID=kde' "$BUILDROOT"/usr/lib/os-release || { echo "postinst: KDE edition identity missing" >&2; exit 1; }
+rm -f "$BUILDROOT"/etc/firewalld/firewalld.conf "$BUILDROOT"/usr/share/polkit-1/actions/org.fedoraproject.FirewallD1.policy \
+      "$BUILDROOT"/usr/share/polkit-1/rules.d/org.fedoraproject.FirewallD1.rules
+mkosi-chroot dnf -y -q reinstall firewalld
+[ "$(readlink "$BUILDROOT"/etc/firewalld/firewalld.conf)" = firewalld-workstation.conf ] || { echo "postinst: firewalld not on the workstation configuration" >&2; exit 1; }
+mkosi-chroot dnf -q clean all >/dev/null 2>&1 || :
+
 # new users get zsh with the ishtar defaults (oh-my-zsh, Starship): ishtar-desktop's zshrc replaces zsh's plain
 # /etc/skel/.zshrc (a %config file of the zsh package: an update of zsh leaves ours in place, as .rpmnew)
 mkosi-chroot sed -i 's|^SHELL=.*|SHELL=/bin/zsh|' /etc/default/useradd
