@@ -33,8 +33,8 @@ candidate)
 	else up="**$P_UP → $UP_TAG** ([release](https://github.com/torvalds/linux/releases/tag/$UP_TAG), [changes](https://github.com/torvalds/linux/compare/$P_UP...$UP_TAG))"; fi
 	if [ "$IK" = "$P_IK" ]; then ours="unchanged (ishtar-kernel ${IK:0:7})"
 	else ours=$(gh api "repos/lesser-panda/ishtar-kernel/compare/$P_IK...$IK" \
-		--jq '.commits[] | "- [`\(.sha[0:7])`](\(.html_url)) \(.commit.message | split("\n")[0])"' 2>/dev/null ||
-		echo "- ishtar-kernel ${P_IK:0:7} → ${IK:0:7}"); ours=$'\n'"$ours"; fi
+		--jq '.commits[] | "  - [`\(.sha[0:7])`](\(.html_url)) \(.commit.message | split("\n")[0])"' 2>/dev/null ||
+		echo "  - ishtar-kernel ${P_IK:0:7} → ${IK:0:7}"); ours=$'\n'"$ours"; fi   # nested under "Our patches"
 	n=$(gh issue create -R "$REPO" --label kernel-testing --title "$t" --body "$(cat <<EOF
 A new kernel is in the **testing** repository. Normal updates (\`dnf upgrade\`) do not see it.
 

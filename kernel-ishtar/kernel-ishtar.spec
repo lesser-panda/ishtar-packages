@@ -112,7 +112,10 @@ install -Dm644 Module.symvers $M/symvers
 /usr/lib/modules/%{krel}/config
 /usr/lib/modules/%{krel}/symvers
 /usr/lib/modules/%{krel}/kernel/
-/usr/lib/modules/%{krel}/modules.*
+/usr/lib/modules/%{krel}/modules.{builtin,builtin.modinfo,order}
+# depmod output: kernel-install (50-depmod) creates it on add and deletes it on remove, before rpm removes the
+# files; as plain files rpm then warns "remove failed" for each one. %%ghost, as Fedora's kernel does.
+%ghost %attr(0644,root,root) /usr/lib/modules/%{krel}/modules.{alias,alias.bin,builtin.alias.bin,builtin.bin,dep,dep.bin,devname,softdep,symbols,symbols.bin,weakdep}
 
 %changelog
 * Mon Dec 07 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com>
