@@ -12,12 +12,16 @@
 #   useradd's GROUPS default).
 # - ishtar-osk-rescue (user service): restarts plasma-keyboard after it lost its screen (monitor unplugged in
 #   "external only" mode; KDE bug 483352). Goes when that bug is fixed.
+# - Docker next to Podman: /etc/docker/daemon.json ip-forward-no-drop (Docker 28+), so starting Docker does not set the
+#   system-wide FORWARD policy to DROP, which cut every Podman container off the network (E077).
+# - FEX: /usr/share/fex-emu/Config.json RootFS = default.ero (fex-emu-rootfs-fedora's image; nothing else sets it:
+#   Fedora's own users pass it through muvm) (E077).
 %global omz_commit  2dee1cb94f5221de0bc13f4f3fa3680d58207f9e
 %global omz_date    20261204
 %global omz_sha256  604404f7e2f9255350bc19da4e850b268a0581110ba34f8863ec1923d24ea051
 
 Name:           ishtar-desktop
-Version:        1.4
+Version:        1.5
 Release:        1%{?dist}
 Summary:        Desktop and system defaults of the ishtar Fedora image
 # oh-my-zsh: MIT; our files: GPL-2.0-only (as the rest of ishtar-packages)
@@ -89,6 +93,9 @@ install -Dm644 $S/preset/80-ishtar-desktop.preset %{buildroot}%{_presetdir}/80-i
 install -Dm755 $S/libexec/ishtar-osk-rescue %{buildroot}%{_libexecdir}/ishtar-desktop/ishtar-osk-rescue
 install -Dm644 $S/systemd/user/ishtar-osk-rescue.service %{buildroot}%{_userunitdir}/ishtar-osk-rescue.service
 install -Dm644 $S/preset/80-ishtar-desktop-user.preset %{buildroot}%{_userpresetdir}/80-ishtar-desktop-user.preset
+# containers, x86 programs
+install -Dm644 $S/docker/daemon.json %{buildroot}%{_sysconfdir}/docker/daemon.json
+install -Dm644 $S/fex/Config.json %{buildroot}%{_datadir}/fex-emu/Config.json
 
 %post
 %systemd_post ishtar-swapfile.service var-swap-swapfile.swap ishtar-docker-group.path ishtar-docker-group.service
@@ -130,8 +137,14 @@ systemctl --no-reload --global preset ishtar-osk-rescue.service >/dev/null 2>&1 
 %{_presetdir}/80-ishtar-desktop.preset
 %{_userunitdir}/ishtar-osk-rescue.service
 %{_userpresetdir}/80-ishtar-desktop-user.preset
+%config(noreplace) %{_sysconfdir}/docker/daemon.json
+%{_datadir}/fex-emu/Config.json
 
 %changelog
+* Mon Dec 07 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 1.5-1
+- /etc/docker/daemon.json: ip-forward-no-drop (Podman containers kept their network after Docker started).
+- /usr/share/fex-emu/Config.json: RootFS default.ero, so FEX finds Fedora's x86 root filesystem.
+
 * Mon Dec 07 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 1.4-1
 - ishtar-swapfile.service waits for the /var/swap mount (top-level subvolume on new installs).
 
