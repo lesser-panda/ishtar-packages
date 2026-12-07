@@ -18,7 +18,7 @@
 
 Name:           ishtar-desktop
 Version:        1.3
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Desktop and system defaults of the ishtar Fedora image
 # oh-my-zsh: MIT; our files: GPL-2.0-only (as the rest of ishtar-packages)
 License:        MIT AND GPL-2.0-only
@@ -98,6 +98,10 @@ install -Dm644 $S/preset/80-ishtar-desktop-user.preset %{buildroot}%{_userpreset
 %systemd_preun ishtar-swapfile.service var-swap-swapfile.swap ishtar-docker-group.path ishtar-docker-group.service
 %systemd_user_preun ishtar-osk-rescue.service
 
+# %%systemd_user_post presets only on a first install; systems that had an older ishtar-desktop get the new unit here
+%triggerpostun -- ishtar-desktop < 1.3
+systemctl --no-reload --global preset ishtar-osk-rescue.service >/dev/null 2>&1 || :
+
 %postun
 %systemd_postun ishtar-docker-group.path ishtar-docker-group.service
 
@@ -128,6 +132,9 @@ install -Dm644 $S/preset/80-ishtar-desktop-user.preset %{buildroot}%{_userpreset
 %{_userpresetdir}/80-ishtar-desktop-user.preset
 
 %changelog
+* Mon Dec 07 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 1.3-2
+- Enable ishtar-osk-rescue on upgrades from < 1.3 too (the preset macro only runs on first installs).
+
 * Mon Dec 07 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 1.3-1
 - ishtar-osk-rescue user service: restarts plasma-keyboard when it lost its screen (monitor unplugged in "external
   only" mode left it ~3x too big; KDE bug 483352).
