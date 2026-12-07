@@ -1,6 +1,7 @@
 #!/bin/bash
 # ishtar-swapfile: make sure /var/swap/swapfile exists and is usable as swap (run before var-swap-swapfile.swap).
-# btrfs root: /var/swap is a nested subvolume (excluded from snapshots of the root, no fstab entry needed); the file
+# btrfs root: /var/swap is the top-level subvolume "swap" mounted through fstab (installs since 2026-12-07), or, on
+# older installs, a nested subvolume created here; either way it is in no snapshot of the root. The file
 # is created with `btrfs filesystem mkswapfile` (NOCOW, preallocated). Size: SWAPFILE_SIZE (default 4g). Refuses when
 # less than 16 GiB would remain free. The SELinux policy has no swapfile_t rule for this path, so the label is set on
 # every boot (a full relabel would reset it to var_t and systemd could not swapon it).

@@ -17,8 +17,8 @@
 %global omz_sha256  604404f7e2f9255350bc19da4e850b268a0581110ba34f8863ec1923d24ea051
 
 Name:           ishtar-desktop
-Version:        1.3
-Release:        3%{?dist}
+Version:        1.4
+Release:        1%{?dist}
 Summary:        Desktop and system defaults of the ishtar Fedora image
 # oh-my-zsh: MIT; our files: GPL-2.0-only (as the rest of ishtar-packages)
 License:        MIT AND GPL-2.0-only
@@ -132,6 +132,9 @@ systemctl --no-reload --global preset ishtar-osk-rescue.service >/dev/null 2>&1 
 %{_userpresetdir}/80-ishtar-desktop-user.preset
 
 %changelog
+* Mon Dec 07 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 1.4-1
+- ishtar-swapfile.service waits for the /var/swap mount (top-level subvolume on new installs).
+
 * Mon Dec 07 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 1.3-3
 - The enable trigger also covers 1.3-1 and 1.3-2 (both shipped without it working on upgrades).
 
