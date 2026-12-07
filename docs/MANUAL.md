@@ -10,7 +10,8 @@ here is either standard Fedora or one of the commands in [COMMANDS.md](COMMANDS.
 3. [Fedora release upgrades](#fedora-release-upgrades)
 4. [When something goes wrong](#when-something-goes-wrong)
 5. [Things not to do](#things-not-to-do)
-6. [Reporting a problem](#reporting-a-problem)
+6. [Known issues](#known-issues)
+7. [Reporting a problem](#reporting-a-problem)
 
 ## Routine updates
 
@@ -106,6 +107,19 @@ unplugged; `ishtar-osk-rescue` normally fixes that by itself within seconds. If 
   `misc`) and do not relock the bootloader: the phone would not start Linux, or not start at all.
 - Do not delete `/var/lib/ishtar` or `/var/lib/ishtar-sensors`: they hold this phone's Bluetooth address, charge
   limit and sensor calibration, taken from Android at install time.
+
+## Known issues
+
+Being worked on; each has a workaround.
+
+- **Switching off restarts the phone.** `systemctl poweroff` (and "Shut Down" in Plasma) currently ends in a restart.
+  To get into the phone's fastboot (for a laptop), do not use U-Boot's "Fastboot" entry (that is U-Boot's own, with a
+  blank screen): boot Android from the U-Boot menu, then `adb reboot bootloader` from the laptop.
+- **Everything is very slow after a boot** (each frame stalls, worst right after the screen turns on). The screen's
+  setup failed at that start; a reboot fixes it.
+- **The on-screen keyboard's Chinese (Pinyin) is weak** and sometimes enters a suggestion by itself. It improves with
+  Plasma 6.9 (expected in Fedora around Feb-Mar 2027). For Chinese with a hardware keyboard use fcitx5 (System
+  Settings > Keyboard > Virtual Keyboard).
 
 ## Reporting a problem
 
