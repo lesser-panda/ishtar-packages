@@ -99,7 +99,7 @@ install -Dm644 $S/preset/80-ishtar-desktop-user.preset %{buildroot}%{_userpreset
 %systemd_user_preun ishtar-osk-rescue.service
 
 # %%systemd_user_post presets only on a first install; systems that had an older ishtar-desktop get the new unit here
-%triggerpostun -- ishtar-desktop < 1.3
+%triggerpostun -- ishtar-desktop < 1.3-2
 systemctl --no-reload --global preset ishtar-osk-rescue.service >/dev/null 2>&1 || :
 
 %postun
