@@ -118,6 +118,9 @@ Being worked on; each has a workaround.
 - **Everything becomes very slow** (each frame stalls), after a boot or right after a display setting changed (for
   example "Prefer accuracy" in Display Configuration). The phone screen's controller got stuck when it was switched
   on; turning the screen off and on does not help, a reboot does. Leave the phone screen on "Prefer efficiency".
+- **External monitor stays black (or shows coloured blocks) after the first login**, when your layout uses only
+  the monitor. Fixed in the kernel coming through the testing channel (Dec 2026). Until then: Display
+  Configuration, set the monitor to another refresh rate and back (or unplug and replug it).
 - **The on-screen keyboard's Chinese (Pinyin) is weak** and sometimes enters a suggestion by itself. It improves with
   Plasma 6.9 (expected in Fedora around Feb-Mar 2027). For Chinese with a hardware keyboard use fcitx5 (System
   Settings > Keyboard > Virtual Keyboard).
