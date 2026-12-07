@@ -10,12 +10,14 @@
 # - a 4 GiB swap file on the btrfs root (overflow behind zram).
 # - administrators (wheel) get the docker group (plasma-setup creates accounts through AccountsService, which ignores
 #   useradd's GROUPS default).
+# - ishtar-osk-rescue (user service): restarts plasma-keyboard after it lost its screen (monitor unplugged in
+#   "external only" mode; KDE bug 483352). Goes when that bug is fixed.
 %global omz_commit  2dee1cb94f5221de0bc13f4f3fa3680d58207f9e
 %global omz_date    20261204
 %global omz_sha256  604404f7e2f9255350bc19da4e850b268a0581110ba34f8863ec1923d24ea051
 
 Name:           ishtar-desktop
-Version:        1.2
+Version:        1.3
 Release:        1%{?dist}
 Summary:        Desktop and system defaults of the ishtar Fedora image
 # oh-my-zsh: MIT; our files: GPL-2.0-only (as the rest of ishtar-packages)
@@ -38,6 +40,8 @@ Requires:       curl
 # swap file, docker group
 Requires:       btrfs-progs
 Requires:       shadow-utils
+# on-screen keyboard rescue
+Requires:       procps-ng
 Provides:       bundled(oh-my-zsh) = 0^%{omz_date}git%(c=%{omz_commit}; echo ${c:0:7})
 # 1.1 was called ishtar-shell; the Chinese, swap and plasma-setup files came from ishtar-config < 0.5.0
 Obsoletes:      ishtar-shell < 1.2
@@ -48,8 +52,8 @@ Conflicts:      ishtar-config < 0.5.0
 Defaults of the ishtar Fedora image that are choices rather than hardware
 support: zsh with oh-my-zsh and the Starship prompt, Konsole with a Nerd Font,
 Chinese input (touch keyboard Pinyin, fcitx5) and the MiSans downloader, the
-first-boot wizard laid out for a phone, a swap file, and the docker group for
-administrators.
+first-boot wizard laid out for a phone, a swap file, the docker group for
+administrators, and a rescue for the on-screen keyboard after a monitor unplug.
 
 %prep
 echo "%{omz_sha256}  %{SOURCE0}" | sha256sum -c
@@ -81,12 +85,18 @@ install -Dm644 $S/tmpfiles/ishtar-plasma-setup.conf %{buildroot}%{_tmpfilesdir}/
 install -Dm755 $S/libexec/ishtar-swapfile %{buildroot}%{_libexecdir}/ishtar-desktop/ishtar-swapfile
 install -Dm644 -t %{buildroot}%{_unitdir} $S/systemd/*.service $S/systemd/*.swap $S/systemd/*.path
 install -Dm644 $S/preset/80-ishtar-desktop.preset %{buildroot}%{_presetdir}/80-ishtar-desktop.preset
+# on-screen keyboard rescue
+install -Dm755 $S/libexec/ishtar-osk-rescue %{buildroot}%{_libexecdir}/ishtar-desktop/ishtar-osk-rescue
+install -Dm644 $S/systemd/user/ishtar-osk-rescue.service %{buildroot}%{_userunitdir}/ishtar-osk-rescue.service
+install -Dm644 $S/preset/80-ishtar-desktop-user.preset %{buildroot}%{_userpresetdir}/80-ishtar-desktop-user.preset
 
 %post
 %systemd_post ishtar-swapfile.service var-swap-swapfile.swap ishtar-docker-group.path ishtar-docker-group.service
+%systemd_user_post ishtar-osk-rescue.service
 
 %preun
 %systemd_preun ishtar-swapfile.service var-swap-swapfile.swap ishtar-docker-group.path ishtar-docker-group.service
+%systemd_user_preun ishtar-osk-rescue.service
 
 %postun
 %systemd_postun ishtar-docker-group.path ishtar-docker-group.service
@@ -114,8 +124,14 @@ install -Dm644 $S/preset/80-ishtar-desktop.preset %{buildroot}%{_presetdir}/80-i
 %{_unitdir}/ishtar-docker-group.service
 %{_unitdir}/ishtar-docker-group.path
 %{_presetdir}/80-ishtar-desktop.preset
+%{_userunitdir}/ishtar-osk-rescue.service
+%{_userpresetdir}/80-ishtar-desktop-user.preset
 
 %changelog
+* Mon Dec 07 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 1.3-1
+- ishtar-osk-rescue user service: restarts plasma-keyboard when it lost its screen (monitor unplugged in "external
+  only" mode left it ~3x too big; KDE bug 483352).
+
 * Sun Dec 06 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 1.2-1
 - Renamed from ishtar-shell; takes over the image defaults that are not hardware integration from ishtar-config
   0.4.x (Chinese input defaults, ishtar-misans, plasma-setup phone layout, swap file) and the docker group units

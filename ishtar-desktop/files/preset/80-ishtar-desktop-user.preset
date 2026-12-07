@@ -1,0 +1,2 @@
+# ishtar-desktop: user services of the image defaults
+enable ishtar-osk-rescue.service

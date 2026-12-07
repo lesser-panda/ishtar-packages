@@ -1,0 +1,23 @@
+#!/bin/bash
+# ishtar-osk-rescue (user service): restart the on-screen keyboard after every screen went away.
+# Unplugging a monitor in "external only" mode leaves no output for a moment; plasma-keyboard then falls back to a
+# placeholder screen (scale 1) and never re-sizes for the phone panel (scale 3): the keyboard is ~3x too big, only a
+# few keys visible. KDE bug 483352 (open 2026-12). KWin restarts the input method when it dies, so the rescue is to kill
+# it once a screen is back. Goes when 483352 is fixed (STATUS "Tech debt").
+set -u
+me=$(id -u); last=0
+journalctl --user -f -n0 -o cat _COMM=plasma-keyboard | while IFS= read -r line; do
+	case $line in *"There are no outputs"*) ;; *) continue ;; esac
+	# wait until the compositor drives a screen again (connector bound to a CRTC; DPMS off keeps it bound)
+	for _ in $(seq 1 60); do
+		grep -qx enabled /sys/class/drm/card*-*/enabled 2>/dev/null && break
+		sleep 0.5
+	done
+	sleep 1
+	now=$(date +%s)
+	# at most once a minute: a keyboard that keeps losing its screen must not run into KWin's crash limit
+	[ $((now - last)) -ge 60 ] || { echo "plasma-keyboard lost its screen again within a minute; not restarting"; continue; }
+	last=$now
+	pkill -KILL -x -U "$me" plasma-keyboard &&
+		echo "restarted plasma-keyboard: it had lost its screen (KDE bug 483352)"
+done

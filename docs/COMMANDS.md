@@ -89,6 +89,7 @@ kernel, or upgrade to a Fedora release the ishtar repository does not serve yet.
 | `ishtar-clock-save.timer` | ishtar-config | Saves the time regularly (the phone's clock forgets it when powered off). |
 | `ishtar-swapfile` | ishtar-desktop | 4 GiB swap file on the root file system (behind zram). |
 | `ishtar-docker-group.path` | ishtar-desktop | Puts administrators (wheel) into the docker group. |
+| `ishtar-osk-rescue` (user: `systemctl --user status ishtar-osk-rescue`) | ishtar-desktop | Restarts the on-screen keyboard when it lost its screen (after unplugging a monitor it otherwise stays far too big; KDE bug 483352). At most once a minute. |
 
 ## Shell defaults (ishtar-desktop)
 

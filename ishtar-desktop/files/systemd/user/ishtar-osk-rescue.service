@@ -1,0 +1,12 @@
+[Unit]
+Description=Restart the on-screen keyboard when it lost its screen (KDE bug 483352)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/libexec/ishtar-desktop/ishtar-osk-rescue
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=graphical-session.target

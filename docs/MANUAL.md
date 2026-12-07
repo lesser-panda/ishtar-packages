@@ -92,6 +92,9 @@ and *Power off*. Fastboot lets a laptop repair the phone (see "Reporting a probl
 `systemctl status ishtar-adsp hexagonrpcd iio-sensor-proxy` show which part failed. A reboot usually helps; if not,
 report it.
 
+**The on-screen keyboard is far too big** (a few giant keys). It lost its screen, usually when a monitor was
+unplugged; `ishtar-osk-rescue` normally fixes that by itself within seconds. If not: log out and in again, or reboot.
+
 **Logs of the previous (failed) boot:** `journalctl -b -1`; of the current one: `journalctl -b`.
 
 ## Things not to do
