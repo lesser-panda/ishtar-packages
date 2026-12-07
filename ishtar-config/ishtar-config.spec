@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.5.1
+Version:        0.5.2
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -62,6 +62,8 @@ cp -r $S/ucm2 %{buildroot}%{_datadir}/alsa/
 mkdir -p %{buildroot}%{_sharedstatedir}/ishtar
 # kernel testing: trial boots of candidates from the (disabled) testing repository
 install -Dm755 $S/bin/ishtar-kernel-test %{buildroot}%{_bindir}/ishtar-kernel-test
+# the owner's manual and the command reference (docs/ of this repository, copied in by ci/build.sh)
+install -Dm644 -t %{buildroot}%{_docdir}/%{name} $S/doc/MANUAL.md $S/doc/COMMANDS.md
 install -Dm644 $S/repo/ishtar-testing.repo %{buildroot}%{_sysconfdir}/yum.repos.d/ishtar-testing.repo
 install -Dm755 $S/kernel-install/95-ishtar-extlinux.install %{buildroot}%{_prefix}/lib/kernel/install.d/95-ishtar-extlinux.install
 install -Dm644 $S/kernel-install/50-ishtar.conf %{buildroot}%{_prefix}/lib/kernel/install.conf.d/50-ishtar.conf
@@ -88,6 +90,8 @@ udevadm control --reload >/dev/null 2>&1 || :
 %systemd_postun ishtar-adsp.service ishtar-bdaddr.service ishtar-battery-auth.service ishtar-charge-limit.service hexagonrpcd.service ishtar-clock-save.service ishtar-clock-save.timer
 
 %files
+%doc %{_docdir}/%{name}/MANUAL.md
+%doc %{_docdir}/%{name}/COMMANDS.md
 %{_bindir}/ishtar-kernel-test
 %config(noreplace) %{_sysconfdir}/yum.repos.d/ishtar-testing.repo
 %{_udevrulesdir}/60-ishtar-battery-auth.rules
@@ -121,6 +125,10 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/kernel/cmdline
 
 %changelog
+* Mon Dec 07 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.5.2-1
+- The owner's manual (MANUAL.md: updates, kernel testing, release upgrades, recovery) and the command reference
+  (COMMANDS.md) in /usr/share/doc/ishtar-config.
+
 * Mon Dec 07 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.5.1-1
 - ishtar-kernel-test: trial boots of testing kernels (installed next to the others, never the default, armed for one
   boot); the ishtar-testing repository (disabled); ishtar-extlinux keeps kernels on trial out of the default slot.

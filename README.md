@@ -6,6 +6,9 @@ dnf repository on GitHub Pages: <https://lesser-panda.github.io/ishtar-packages/
 > **Status: early.** The packages are built for every supported Fedora release from 45 on, plus Rawhide (aarch64), but the install path to the phone's
 > storage (boot loader integration, partitioning) is not finished. Don't install these on a phone yet.
 
+Using the phone: the [owner's manual](docs/MANUAL.md) (updates, kernel testing, release upgrades, recovery) and the
+[command reference](docs/COMMANDS.md).
+
 ## Packages
 
 | Package | What | Source |

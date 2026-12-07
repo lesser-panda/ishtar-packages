@@ -39,6 +39,7 @@ for PKG in "$@"; do
       SPEC=$TOP/ishtar-desktop/ishtar-desktop.spec ;;
     ishtar-config)
       cp -r "$TOP/ishtar-config/files" "$B/SOURCES/"
+      mkdir -p "$B/SOURCES/files/doc"; cp "$TOP"/docs/*.md "$B/SOURCES/files/doc/"   # the owner's manual, offline
       SPEC=$TOP/ishtar-config/ishtar-config.spec ;;
     kernel-ishtar)
       # the candidate from ci/kernel-plan.sh (IK_COMMIT, IK_DATE, UP_TAG, UP_VERSION, UP_PRE); without it: plan here
