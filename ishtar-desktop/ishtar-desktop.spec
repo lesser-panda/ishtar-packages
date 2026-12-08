@@ -106,12 +106,10 @@ install -Dm644 $S/fex/Config.json %{buildroot}%{_datadir}/fex-emu/Config.json
 %systemd_preun ishtar-swapfile.service var-swap-swapfile.swap ishtar-docker-group.path ishtar-docker-group.service ishtar-osk-rescue-greeter.service
 %systemd_user_preun ishtar-osk-rescue.service
 
-# %%systemd_user_post presets only on a first install; systems that had an older ishtar-desktop get the new unit here
-%triggerpostun -- ishtar-desktop < 1.3-3
-systemctl --no-reload --global preset ishtar-osk-rescue.service >/dev/null 2>&1 || :
-
-# same for the login screen's rescue (new in 1.6): enable and start it on upgrades
+# the preset macros act only on a first install: systems that had an older ishtar-desktop get the newer units here
+# (rpm allows one trigger per package and condition: ishtar-osk-rescue is new in 1.3, the greeter's in 1.6)
 %triggerpostun -- ishtar-desktop < 1.6-1
+systemctl --no-reload --global preset ishtar-osk-rescue.service >/dev/null 2>&1 || :
 systemctl --no-reload preset ishtar-osk-rescue-greeter.service >/dev/null 2>&1 || :
 systemctl start --no-block ishtar-osk-rescue-greeter.service >/dev/null 2>&1 || :
 
