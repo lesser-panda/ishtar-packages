@@ -11,7 +11,8 @@
 # - administrators (wheel) get the docker group (plasma-setup creates accounts through AccountsService, which ignores
 #   useradd's GROUPS default).
 # - ishtar-osk-rescue (user service): restarts plasma-keyboard after it lost its screen (monitor unplugged in
-#   "external only" mode; KDE bug 483352). Goes when that bug is fixed.
+#   "external only" mode; KDE bug 483352); ishtar-osk-rescue-greeter does the same for the login screen, whose
+#   layout can be synced from the user's. Both go when that bug is fixed.
 # - Docker next to Podman: /etc/docker/daemon.json ip-forward-no-drop (Docker 28+), so starting Docker does not set the
 #   system-wide FORWARD policy to DROP, which cut every Podman container off the network (E077).
 # - FEX: /usr/share/fex-emu/Config.json RootFS = default.ero (fex-emu-rootfs-fedora's image; nothing else sets it:
@@ -21,7 +22,7 @@
 %global omz_sha256  604404f7e2f9255350bc19da4e850b268a0581110ba34f8863ec1923d24ea051
 
 Name:           ishtar-desktop
-Version:        1.5
+Version:        1.6
 Release:        1%{?dist}
 Summary:        Desktop and system defaults of the ishtar Fedora image
 # oh-my-zsh: MIT; our files: GPL-2.0-only (as the rest of ishtar-packages)
@@ -98,19 +99,25 @@ install -Dm644 $S/docker/daemon.json %{buildroot}%{_sysconfdir}/docker/daemon.js
 install -Dm644 $S/fex/Config.json %{buildroot}%{_datadir}/fex-emu/Config.json
 
 %post
-%systemd_post ishtar-swapfile.service var-swap-swapfile.swap ishtar-docker-group.path ishtar-docker-group.service
+%systemd_post ishtar-swapfile.service var-swap-swapfile.swap ishtar-docker-group.path ishtar-docker-group.service ishtar-osk-rescue-greeter.service
 %systemd_user_post ishtar-osk-rescue.service
 
 %preun
-%systemd_preun ishtar-swapfile.service var-swap-swapfile.swap ishtar-docker-group.path ishtar-docker-group.service
+%systemd_preun ishtar-swapfile.service var-swap-swapfile.swap ishtar-docker-group.path ishtar-docker-group.service ishtar-osk-rescue-greeter.service
 %systemd_user_preun ishtar-osk-rescue.service
 
 # %%systemd_user_post presets only on a first install; systems that had an older ishtar-desktop get the new unit here
 %triggerpostun -- ishtar-desktop < 1.3-3
 systemctl --no-reload --global preset ishtar-osk-rescue.service >/dev/null 2>&1 || :
 
+# same for the login screen's rescue (new in 1.6): enable and start it on upgrades
+%triggerpostun -- ishtar-desktop < 1.6-1
+systemctl --no-reload preset ishtar-osk-rescue-greeter.service >/dev/null 2>&1 || :
+systemctl start --no-block ishtar-osk-rescue-greeter.service >/dev/null 2>&1 || :
+
 %postun
 %systemd_postun ishtar-docker-group.path ishtar-docker-group.service
+%systemd_postun_with_restart ishtar-osk-rescue-greeter.service
 
 %files
 %license LICENSE.txt
@@ -134,6 +141,7 @@ systemctl --no-reload --global preset ishtar-osk-rescue.service >/dev/null 2>&1 
 %{_unitdir}/var-swap-swapfile.swap
 %{_unitdir}/ishtar-docker-group.service
 %{_unitdir}/ishtar-docker-group.path
+%{_unitdir}/ishtar-osk-rescue-greeter.service
 %{_presetdir}/80-ishtar-desktop.preset
 %{_userunitdir}/ishtar-osk-rescue.service
 %{_userpresetdir}/80-ishtar-desktop-user.preset
@@ -141,6 +149,10 @@ systemctl --no-reload --global preset ishtar-osk-rescue.service >/dev/null 2>&1 
 %{_datadir}/fex-emu/Config.json
 
 %changelog
+* Tue Dec 08 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 1.6-1
+- ishtar-osk-rescue-greeter.service: the on-screen keyboard rescue for the login screen too (its display layout can
+  now be synced from the user's, monitor only, so unplugging the monitor there hit KDE bug 483352 as well).
+
 * Mon Dec 07 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 1.5-1
 - /etc/docker/daemon.json: ip-forward-no-drop (Podman containers kept their network after Docker started).
 - /usr/share/fex-emu/Config.json: RootFS default.ero, so FEX finds Fedora's x86 root filesystem.

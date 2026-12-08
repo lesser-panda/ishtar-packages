@@ -1,0 +1,11 @@
+[Unit]
+Description=Restart the login screen's on-screen keyboard when it lost its screen (KDE bug 483352)
+After=plasmalogin.service
+
+[Service]
+ExecStart=/usr/libexec/ishtar-desktop/ishtar-osk-rescue plasmalogin
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=graphical.target

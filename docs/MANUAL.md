@@ -8,10 +8,11 @@ here is either standard Fedora or one of the commands in [COMMANDS.md](COMMANDS.
 1. [Routine updates](#routine-updates)
 2. [Kernel updates](#kernel-updates)
 3. [Fedora release upgrades](#fedora-release-upgrades)
-4. [When something goes wrong](#when-something-goes-wrong)
-5. [Things not to do](#things-not-to-do)
-6. [Known issues](#known-issues)
-7. [Reporting a problem](#reporting-a-problem)
+4. [Using a monitor](#using-a-monitor)
+5. [When something goes wrong](#when-something-goes-wrong)
+6. [Things not to do](#things-not-to-do)
+7. [Known issues](#known-issues)
+8. [Reporting a problem](#reporting-a-problem)
 
 ## Routine updates
 
@@ -72,6 +73,18 @@ months, so you can wait a few weeks after a release.
 
 If the new release misbehaves: older kernels are still in the boot menu, but the rest of the system is already
 upgraded (there is no automatic rollback of a release upgrade yet). Report it (below).
+
+## Using a monitor
+
+KDE remembers a display layout for each combination of connected screens. With the monitor attached, switch the
+phone screen off once in System Settings → Display Configuration: it then stays off whenever that monitor is
+connected, and comes back by itself when the monitor is unplugged.
+
+The login screen has its own layout. To give it yours (for example, login on the monitor only): System Settings →
+Login Screen → the button that applies your Plasma settings to the login screen (asks for your password). It copies
+the display layout together with fonts, theme and input settings; do it again after changing the layout. If the
+login screen ever appears where you cannot see it, unplug the monitor and it shows on the phone; the same page can
+reset the login screen to its defaults.
 
 ## When something goes wrong
 

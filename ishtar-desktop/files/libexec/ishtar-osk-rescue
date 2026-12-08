@@ -1,23 +1,36 @@
 #!/bin/bash
-# ishtar-osk-rescue (user service): restart the on-screen keyboard after every screen went away.
+# ishtar-osk-rescue [USER]: restart the on-screen keyboard after every screen went away. Without USER (user service):
+# the keyboard of the session it runs in. With USER (system service, run as root): the keyboard of that account,
+# e.g. plasmalogin for the login screen (since its layout can be synced from the user's: monitor only).
 # Unplugging a monitor in "external only" mode leaves no output for a moment; plasma-keyboard then falls back to a
 # placeholder screen (scale 1) and never re-sizes for the phone panel (scale 3): the keyboard is ~3x too big, only a
 # few keys visible. KDE bug 483352 (open 2026-12). KWin restarts the input method when it dies, so the rescue is to kill
 # it once a screen is back. Goes when 483352 is fixed (STATUS "Tech debt").
 set -u
-me=$(id -u); last=0
-journalctl --user -f -n0 -o cat _COMM=plasma-keyboard | while IFS= read -r line; do
+last=0
+if [ $# -ge 1 ]; then
+	target=$(id -u "$1") || exit 1; src=(_UID="$target")
+else
+	target=$(id -u); src=(--user)
+fi
+journalctl "${src[@]}" -f -n0 -o short-unix _COMM=plasma-keyboard | while IFS= read -r line; do
 	case $line in *"There are no outputs"*) ;; *) continue ;; esac
+	# logged before the last restart: that keyboard is gone already
+	ts=${line%%.*}; [ "$ts" -ge "$last" ] 2>/dev/null || continue
 	# wait until the compositor drives a screen again (connector bound to a CRTC; DPMS off keeps it bound)
 	for _ in $(seq 1 60); do
 		grep -qx enabled /sys/class/drm/card*-*/enabled 2>/dev/null && break
 		sleep 0.5
 	done
 	sleep 1
-	now=$(date +%s)
-	# at most once a minute: a keyboard that keeps losing its screen must not run into KWin's crash limit
-	[ $((now - last)) -ge 60 ] || { echo "plasma-keyboard lost its screen again within a minute; not restarting"; continue; }
-	last=$now
-	pkill -KILL -x -U "$me" plasma-keyboard &&
+	# at most once a minute (KWin's crash limit): a second loss soon after the first (unplug, then plug in again)
+	# waits for the rest of the minute instead of being dropped
+	wait=$((last + 60 - $(date +%s)))
+	if [ "$wait" -gt 0 ]; then
+		echo "plasma-keyboard lost its screen again within a minute; restarting it in ${wait} s"
+		sleep "$wait"
+	fi
+	last=$(date +%s)
+	pkill -KILL -x -U "$target" plasma-keyboard &&
 		echo "restarted plasma-keyboard: it had lost its screen (KDE bug 483352)"
 done

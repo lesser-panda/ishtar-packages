@@ -3,3 +3,4 @@ enable ishtar-swapfile.service
 enable var-swap-swapfile.swap
 enable ishtar-docker-group.path
 enable ishtar-docker-group.service
+enable ishtar-osk-rescue-greeter.service
