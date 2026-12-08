@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.5.2
+Version:        0.5.3
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -69,6 +69,7 @@ install -Dm755 $S/kernel-install/95-ishtar-extlinux.install %{buildroot}%{_prefi
 install -Dm644 $S/kernel-install/50-ishtar.conf %{buildroot}%{_prefix}/lib/kernel/install.conf.d/50-ishtar.conf
 install -Dm644 $S/kernel-install/devicetree %{buildroot}%{_prefix}/lib/kernel/devicetree
 install -Dm644 $S/kernel-install/cmdline %{buildroot}%{_prefix}/lib/kernel/cmdline
+install -Dm644 $S/dracut/50-ishtar-no-bluetooth.conf %{buildroot}%{_prefix}/lib/dracut/dracut.conf.d/50-ishtar-no-bluetooth.conf
 install -Dm644 $S/dnf/ishtar-upgrade-guard.actions %{buildroot}%{_sysconfdir}/dnf/libdnf5-plugins/actions.d/ishtar-upgrade-guard.actions
 
 %post
@@ -123,8 +124,13 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/kernel/install.conf.d/50-ishtar.conf
 %{_prefix}/lib/kernel/devicetree
 %{_prefix}/lib/kernel/cmdline
+%{_prefix}/lib/dracut/dracut.conf.d/50-ishtar-no-bluetooth.conf
 
 %changelog
+* Tue Dec 08 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.5.3-1
+- dracut: leave Bluetooth out of the initramfs explicitly, which silences the "If you need to use bluetooth"
+  warning at every kernel install (nothing in the initramfs needs it).
+
 * Mon Dec 07 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.5.2-1
 - The owner's manual (MANUAL.md: updates, kernel testing, release upgrades, recovery) and the command reference
   (COMMANDS.md) in /usr/share/doc/ishtar-config.
