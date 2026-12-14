@@ -16,8 +16,11 @@ S=$TOP/kernel-ishtar
 IKR=https://github.com/lesser-panda/ishtar-kernel
 
 IK=$(git ls-remote $IKR refs/heads/main | cut -f1)
-IKD=$(curl -sf "https://api.github.com/repos/lesser-panda/ishtar-kernel/commits/$IK" |
-	python3 -c 'import json,sys,re; print(re.sub(r"\D", "", json.load(sys.stdin)["commit"]["committer"]["date"])[:14])')
+# commit date (UTC, YYYYmmddHHMMSS) from git, not the GitHub API: unauthenticated API calls from shared runners hit
+# the rate limit and returned nothing (2026-12-14 run 49248940434 failed here)
+IKG=$(mktemp -d); git -C "$IKG" init -q; git -C "$IKG" fetch -q --depth=1 $IKR "$IK"
+IKD=$(TZ=UTC git -C "$IKG" log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S FETCH_HEAD); rm -rf "$IKG"
+[ -n "$IKD" ] || { echo "kernel-plan: no commit date for ishtar-kernel $IK" >&2; exit 1; }
 BASE=$(curl -sf "https://raw.githubusercontent.com/lesser-panda/ishtar-kernel/$IK/config/upstream-base" || echo v7.4-rc5)
 BASE=$(echo "$BASE" | tr -d '[:space:]')
 TAGS=$(git ls-remote --tags https://github.com/torvalds/linux.git 'v*' | grep -v '\^{}' | sed 's#.*refs/tags/##')
