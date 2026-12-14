@@ -41,7 +41,12 @@ CONFLICT=
 if [ "$T" != "$BASE" ]; then
 	# does the series apply to T? (the real check: the same patch loop as kernel-ishtar.spec %prep)
 	w=$(mktemp -d)
-	curl -sfL "https://github.com/torvalds/linux/archive/refs/tags/$T.tar.gz" | tar -xz -C "$w"
+	# kernel.org first: GitHub's archive of a new torvalds/linux tag answered 429 for hours (2026-12-14, v7.4-rc7)
+	for u in "https://git.kernel.org/torvalds/t/linux-${T#v}.tar.gz" \
+		"https://github.com/torvalds/linux/archive/refs/tags/$T.tar.gz"; do
+		for try in 1 2 3; do curl -sfL "$u" -o "$w/up.tgz" && tar -xzf "$w/up.tgz" -C "$w" && break 2; sleep 20; done
+	done; rm -f "$w/up.tgz"
+	[ -d "$w/linux-${T#v}" ] || { echo "kernel-plan: no source tarball for $T" >&2; exit 1; }
 	curl -sfL "$IKR/archive/$IK.tar.gz" | tar -xz -C "$w"
 	if ! (cd "$w/linux-${T#v}" && while read -r p; do [ -n "$p" ] || continue
 			patch -p1 -s --no-backup-if-mismatch < "$w/ishtar-kernel-$IK/patches/$p" >/dev/null || { echo "$p"; exit 1; }

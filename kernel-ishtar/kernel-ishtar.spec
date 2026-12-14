@@ -23,7 +23,8 @@ Release:        %{up_pre}.%{ik_date}git%{ik_short}%{?dist}
 Summary:        Linux kernel for the Xiaomi 13 Ultra (ishtar)
 License:        GPL-2.0-only
 URL:            https://github.com/lesser-panda/ishtar-kernel
-Source0:        https://github.com/torvalds/linux/archive/refs/tags/%{upstream_tag}.tar.gz#/%{upstream_dir}.tar.gz
+# git.kernel.org's snapshot of the tag (same tree and top directory as GitHub's archive, which rate-limits new tags)
+Source0:        https://git.kernel.org/torvalds/t/%{upstream_dir}.tar.gz
 Source1:        %{url}/archive/%{ik_commit}/ishtar-kernel-%{ik_commit}.tar.gz
 
 ExclusiveArch:  aarch64
