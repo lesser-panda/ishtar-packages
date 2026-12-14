@@ -68,6 +68,15 @@ for PKG in "$@"; do
   for try in 1 2 3 4; do
     spectool -g -R "${DEF[@]}" "$SPEC" || true
     miss=$(for f in $srcs; do [ -s "$B/SOURCES/$f" ] || echo "$f"; done)
+    # the upstream kernel tarball has a second source: git.kernel.org answered 502 to one job while another got it,
+    # and GitHub's archive answered 429 for a new tag (2026-12-14); try the other before the next round
+    for f in $miss; do case $f in linux-*.tar.gz)
+      t=v${f#linux-}; t=${t%.tar.gz}
+      for u in "https://git.kernel.org/torvalds/t/$f" "https://github.com/torvalds/linux/archive/refs/tags/$t.tar.gz"; do
+        curl -sfL "$u" -o "$B/SOURCES/$f.part" && gzip -t "$B/SOURCES/$f.part" && mv "$B/SOURCES/$f.part" "$B/SOURCES/$f" && break
+        rm -f "$B/SOURCES/$f.part"
+      done ;; esac; done
+    miss=$(for f in $srcs; do [ -s "$B/SOURCES/$f" ] || echo "$f"; done)
     [ -z "$miss" ] && break
     echo "try $try: missing $miss"; rm -f $(for f in $miss; do echo "$B/SOURCES/$f"; done); sleep 30
   done
