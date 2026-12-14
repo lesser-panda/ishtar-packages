@@ -1,5 +1,5 @@
 Name:           ishtar-config
-Version:        0.5.3
+Version:        0.5.4
 Release:        1%{?dist}
 Summary:        Hardware integration for the Xiaomi 13 Ultra (ishtar) on Fedora
 License:        GPL-2.0-only
@@ -127,6 +127,10 @@ udevadm control --reload >/dev/null 2>&1 || :
 %{_prefix}/lib/dracut/dracut.conf.d/50-ishtar-no-bluetooth.conf
 
 %changelog
+* Mon Dec 14 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.5.4-1
+- ishtar-kernel-test keep: keep only packaged kernels on trial. A developer's local trial build on the same list
+  became a normal kernel too, and could become the default.
+
 * Tue Dec 08 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 0.5.3-1
 - dracut: leave Bluetooth out of the initramfs explicitly, which silences the "If you need to use bluetooth"
   warning at every kernel install (nothing in the initramfs needs it).

@@ -13,7 +13,7 @@ From `ishtar-config`. See [Kernel updates](MANUAL.md#kernel-updates).
 | Command | What it does |
 |---|---|
 | `sudo ishtar-kernel-test` | Installs the newest kernel from the testing repository next to your kernels, **not** as the default, and arms it for the next boot only. Asks whether to reboot. If that boot fails, the start after it is your normal kernel again. |
-| `sudo ishtar-kernel-test keep` | Makes the kernel(s) on trial normal kernels: the newest becomes the default. |
+| `sudo ishtar-kernel-test keep` | Makes the kernel(s) on trial normal kernels: the newest becomes the default. Only kernels installed from the testing repository; a developer's local test build stays on trial. |
 | `sudo ishtar-kernel-test remove` | Uninstalls the kernel(s) on trial (not the one running: reboot into your normal kernel first). |
 | `sudo ishtar-kernel-test status` | Running kernel, default kernel, kernels on trial, newest testing kernel, link to the open testing issue. |
 

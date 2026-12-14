@@ -54,7 +54,8 @@ EOF
 	if [ -t 0 ]; then read -r -p "Reboot now? [y/N] " a; [ "$a" = y ] || [ "$a" = Y ] && systemctl reboot; fi
 	;;
 keep)
-	t=$(trial); [ -n "$t" ] || { echo "no kernel on trial"; exit 0; }
+	# only packaged kernels: a developer's local trial build (trial-kernel-local.sh) stays on trial, never the default
+	t=$(for k in $(trial); do installed | grep -qx "$k" && echo "$k"; done); [ -n "$t" ] || { echo "no kernel on trial"; exit 0; }
 	unlist $t
 	/usr/libexec/ishtar/ishtar-extlinux /boot
 	echo "kept: $t"; echo "default now: $(sed -n 's/^\tmenu label //p' $X/extlinux.conf | head -1)"
