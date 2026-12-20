@@ -86,6 +86,11 @@ the display layout together with fonts, theme and input settings; do it again af
 login screen ever appears where you cannot see it, unplug the monitor and it shows on the phone; the same page can
 reset the login screen to its defaults.
 
+USB drives (directly, or through the monitor's or a dock's USB ports) appear in Dolphin under Devices; click one to
+mount it, and use the eject button next to it before unplugging. NTFS, exFAT and FAT drives work; this needs the
+udisks2 package, which ishtar-desktop 1.7 and later pulls in (before that, a drive showed in Info Center only:
+`sudo dnf install udisks2`).
+
 ## When something goes wrong
 
 **The phone hangs (frozen screen, no reaction).** Hold Power 10–15 s until it restarts. The kernel restarts by itself

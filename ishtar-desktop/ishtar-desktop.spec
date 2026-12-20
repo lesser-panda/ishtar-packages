@@ -22,7 +22,7 @@
 %global omz_sha256  604404f7e2f9255350bc19da4e850b268a0581110ba34f8863ec1923d24ea051
 
 Name:           ishtar-desktop
-Version:        1.6
+Version:        1.7
 Release:        1%{?dist}
 Summary:        Desktop and system defaults of the ishtar Fedora image
 # oh-my-zsh: MIT; our files: GPL-2.0-only (as the rest of ishtar-packages)
@@ -47,6 +47,9 @@ Requires:       btrfs-progs
 Requires:       shadow-utils
 # on-screen keyboard rescue
 Requires:       procps-ng
+# external drives in Dolphin (Solid's UDisks backend; Fedora KDE gets it from the comps group, not as a
+# recommendation, so a build without weak dependencies missed it)
+Requires:       udisks2
 Provides:       bundled(oh-my-zsh) = 0^%{omz_date}git%(c=%{omz_commit}; echo ${c:0:7})
 # 1.1 was called ishtar-shell; the Chinese, swap and plasma-setup files came from ishtar-config < 0.5.0
 Obsoletes:      ishtar-shell < 1.2
@@ -147,6 +150,10 @@ systemctl start --no-block ishtar-osk-rescue-greeter.service >/dev/null 2>&1 || 
 %{_datadir}/fex-emu/Config.json
 
 %changelog
+* Sun Dec 20 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 1.7-1
+- Require udisks2: without it Dolphin does not list USB drives (the kernel and Info Center saw them, nothing could
+  mount them from the desktop).
+
 * Tue Dec 08 2026 lesser-panda <40119257+lesser-panda@users.noreply.github.com> - 1.6-1
 - ishtar-osk-rescue-greeter.service: the on-screen keyboard rescue for the login screen too (its display layout can
   now be synced from the user's, monitor only, so unplugging the monitor there hit KDE bug 483352 as well).
