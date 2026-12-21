@@ -1,4 +1,4 @@
 # the kernel the main repo carries: written by the kernel-review workflow when a testing issue is labelled "good"
-UP_TAG=v7.4-rc7
-IK_COMMIT=8037890fa6b62cadd5cb8a4e7caf123d418072a3
-VR=7.4.0-0.rc7.20261214085559git8037890
+UP_TAG=v7.4
+IK_COMMIT=e70af1ee8aded9153d5be5f93b98d95cc8a6cd8a
+VR=7.4.0-1.20261221160845gite70af1e
