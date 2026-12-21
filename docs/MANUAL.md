@@ -130,7 +130,9 @@ unplugged; `ishtar-osk-rescue` normally fixes that by itself within seconds. If 
 
 Being worked on; each has a workaround.
 
-- **Switching off restarts the phone.** `systemctl poweroff` (and "Shut Down" in Plasma) currently ends in a restart.
+- **Switching off restarts the phone** when Bluetooth is off. Kernels up to 7.4.0-1.20261221160845 reset the Wi-Fi/
+  Bluetooth chip at shutdown, which hangs the power-off. Fixed in the kernel now in testing (`sudo ishtar-kernel-test`).
+  Until you have it: switch Bluetooth on before "Shut Down", or use "Power off" in the U-Boot menu.
   To get into the phone's fastboot (for a laptop), do not use U-Boot's "Fastboot" entry (that is U-Boot's own, with a
   blank screen): boot Android from the U-Boot menu, then `adb reboot bootloader` from the laptop.
 - **Everything becomes very slow** (each frame stalls), after a boot or right after a display setting changed (for
